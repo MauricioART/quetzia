@@ -72,13 +72,18 @@ Future<String> checkStorage() async {
     mOptions: MacOsOptions(usesDataProtectionKeychain: false),
   );
   final key = 'quetzia_probe_${DateTime.now().microsecondsSinceEpoch}';
+  stdout.writeln('KEYCHAIN_STEP contains');
   require(!await store.containsKey(key: key), 'key collision');
+  stdout.writeln('KEYCHAIN_STEP write');
+  await store.write(key: key, value: 'synthetic-test');
   try {
-    await store.write(key: key, value: 'synthetic-test');
+    stdout.writeln('KEYCHAIN_STEP read');
     require(await store.read(key: key) == 'synthetic-test', 'read');
   } finally {
+    stdout.writeln('KEYCHAIN_STEP delete');
     await store.delete(key: key);
   }
+  stdout.writeln('KEYCHAIN_STEP read_after_delete');
   require(await store.read(key: key) == null, 'delete');
   return Platform.isMacOS
       ? 'local macOS keychain: create, read, delete, read null'
@@ -138,6 +143,8 @@ Future<void> main() async {
   await check('path_provider', checkDirectory);
   await check('drift+sqlite3', () => checkDatabase(folder));
   await check('flutter_secure_storage', checkStorage);
+  if (Platform.isMacOS) await check('url_launcher', checkUrl);
+  stdout.writeln('FIXTURE_DIR ${folder.path}');
   const name = 'quetzia-t007.txt';
   const types = [
     XTypeGroup(
@@ -150,16 +157,20 @@ Future<void> main() async {
   await check('file_selector.save', () async {
     final choice = await getSaveLocation(
       initialDirectory: folder.path,
-      suggestedName: name,
+      suggestedName: Platform.isMacOS ? 'quetzia-t007' : name,
       acceptedTypeGroups: types,
       confirmButtonText: Platform.isMacOS ? 'T007 Save' : null,
     );
     if (choice == null) throw StateError('save cancelled');
     final chosenFile = File(choice.path);
+    final sameParent = await FileSystemEntity.identical(
+      chosenFile.parent.path,
+      folder.path,
+    );
     require(
-      chosenFile.uri.pathSegments.last == name &&
-          await FileSystemEntity.identical(chosenFile.parent.path, folder.path),
-      'unexpected save location',
+      chosenFile.uri.pathSegments.last == name && sameParent,
+      'unexpected save location: ${chosenFile.uri.pathSegments.last}, '
+      'parent matches=$sameParent',
     );
     await chosenFile.create(exclusive: true);
     await chosenFile.writeAsString('quetzia-sample', flush: true);
@@ -189,6 +200,6 @@ Future<void> main() async {
     require(choice == null, 'expected cancellation');
     return 'null';
   });
-  await check('url_launcher', checkUrl);
+  if (!Platform.isMacOS) await check('url_launcher', checkUrl);
   status.value = await results.readAsString();
 }

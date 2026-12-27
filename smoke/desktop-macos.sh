@@ -7,8 +7,10 @@ log="$probe_dir/desktop.log"
 touch "$log"
 
 # Use an isolated file-based Keychain in this ephemeral runner.
-keychain="$probe_dir/smoke.keychain-db"
 old_default="$(security default-keychain -d user | sed -E 's/^[[:space:]]*"|"$//g')"
+keychain_dir="$(dirname "$old_default")"
+[[ "$keychain_dir" == */Library/Keychains ]]
+keychain="$keychain_dir/quetzia-smoke-$(basename "$probe_dir").keychain-db"
 old_list=()
 while IFS= read -r entry; do
   [[ -z "$entry" ]] || old_list+=("$entry")
@@ -29,6 +31,7 @@ security default-keychain -d user -s "$keychain"
 security list-keychains -d user -s "$keychain" "${old_list[@]}"
 security set-keychain-settings -lut 600 "$keychain"
 security unlock-keychain -p "$keychain_password" "$keychain"
+security show-keychain-info "$keychain"
 unset keychain_password
 
 if ! open -n --stdout "$log" --stderr "$log" "$app"; then
@@ -85,23 +88,18 @@ end run
 APPLESCRIPT
 }
 
-wait_for_line '^BEGIN file_selector.save$'
-panel_button 'T007 Save' 'T007 Save'
-wait_for_line '^PASS file_selector.save '
-sample="$(sed -n 's/^SAMPLE_PATH //p' "$log" | tail -n 1)"
-[[ -n "$sample" ]]
-wait_for_line '^BEGIN file_selector.open$'
-osascript - "$sample" <<'APPLESCRIPT'
+go_to_path() {
+  osascript - "$1" "$2" <<'APPLESCRIPT'
 on run argv
   tell application "System Events"
     tell process "quetzia_smoke"
       set frontmost to true
       repeat 40 times
         repeat with w in windows
-          set panelReady to (exists button "T007 Open" of w)
+          set panelReady to (exists button (item 2 of argv) of w)
           if not panelReady then
             repeat with s in sheets of w
-              if exists button "T007 Open" of s then set panelReady to true
+              if exists button (item 2 of argv) of s then set panelReady to true
             end repeat
           end if
           if panelReady then
@@ -115,26 +113,44 @@ on run argv
         end repeat
         delay 0.5
       end repeat
-      error "T007 Open panel not found"
+      error "T007 panel not found: " & item 2 of argv
     end tell
   end tell
 end run
 APPLESCRIPT
-if ! grep -Eq '^(PASS|FAIL) file_selector.open ' "$log"; then
-  panel_button 'T007 Open' 'T007 Open' || grep -q '^PASS file_selector.open ' "$log"
-fi
-wait_for_line '^PASS file_selector.open '
-wait_for_line '^BEGIN file_selector.cancel$'
-panel_button Cancel 'T007 Cancel Probe'
-wait_for_line '^PASS url_launcher '
+}
 
+wait_for_line '^BEGIN file_selector.save$'
+browser_ok=false
 for attempt in {1..25}; do
   if osascript -e 'tell application "System Events" to get name of windows of every application process whose visible is true' | grep -Fq 'Example Domain'; then
     echo 'PASS browser_loaded title=Example Domain'
-    [[ "$(grep -c '^PASS ' "$log")" == 7 ]]
-    exit
+    browser_ok=true
+    break
   fi
   sleep 1
 done
-echo 'FAIL browser_loaded: Example Domain window title not observed' >&2
-exit 1
+if [[ "$browser_ok" == false ]]; then
+  echo 'FAIL browser_loaded: Example Domain window title not observed' >&2
+fi
+
+fixture="$(sed -n 's/^FIXTURE_DIR //p' "$log" | tail -n 1)"
+[[ -n "$fixture" ]]
+go_to_path "$fixture" 'T007 Save'
+panel_button 'T007 Save' 'T007 Save'
+wait_for_line '^(PASS|FAIL) file_selector.save '
+sample="$(sed -n 's/^SAMPLE_PATH //p' "$log" | tail -n 1)"
+wait_for_line '^BEGIN file_selector.open$'
+if [[ -z "$sample" ]]; then
+  panel_button Cancel 'T007 Open'
+else
+  go_to_path "$sample" 'T007 Open'
+fi
+if ! grep -Eq '^(PASS|FAIL) file_selector.open ' "$log"; then
+  panel_button 'T007 Open' 'T007 Open' || grep -q '^PASS file_selector.open ' "$log"
+fi
+wait_for_line '^(PASS|FAIL) file_selector.open '
+wait_for_line '^BEGIN file_selector.cancel$'
+panel_button Cancel 'T007 Cancel Probe'
+wait_for_line '^PASS file_selector.cancel '
+[[ "$browser_ok" == true && "$(grep -c '^PASS ' "$log")" == 7 ]]
