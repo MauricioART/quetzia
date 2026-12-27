@@ -121,6 +121,7 @@ Future<void> main() async {
       mode: FileMode.append,
       flush: true,
     );
+    stdout.writeln(result);
     status.value = result;
   }
 

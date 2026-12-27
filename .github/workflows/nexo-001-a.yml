@@ -94,16 +94,19 @@ jobs:
           else
             export TMPDIR="$(mktemp -d)"
             app="${BINARY%/Contents/MacOS/*}"
-            open -n "$app"
-            for attempt in {1..30}; do
-              result="$(find "$TMPDIR" -name results.log -print -quit)"
-              if [[ -n "$result" ]] && [[ "$(wc -l < "$result")" -ge 3 ]]; then
-                cat "$result"
-                break
-              fi
-              sleep 1
-            done
-            osascript -e 'tell application "System Events" to get name of windows of process "quetzia_smoke"'
-            test -n "$result"
-            grep -q '^PASS file_selector.open ' "$result"
+            log="$TMPDIR/desktop.log"
+            touch "$log"
+            trap 'cat "$log"' EXIT
+            open -n --stdout "$log" --stderr "$log" "$app"
+            sleep 10
+            osascript -e 'tell application "System Events" to tell process "quetzia_smoke" to get count of windows'
+            osascript -e 'tell application "System Events" to tell process "quetzia_smoke" to set frontmost to true'
+            osascript -e 'tell application "System Events" to key code 36'
+            sleep 3
+            osascript -e 'tell application "System Events" to keystroke "quetzia-t007.txt"'
+            osascript -e 'tell application "System Events" to key code 36'
+            sleep 3
+            osascript -e 'tell application "System Events" to key code 53'
+            sleep 5
+            [[ "$(grep -c '^PASS ' "$log")" == 7 ]]
           fi
