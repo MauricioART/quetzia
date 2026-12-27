@@ -21,3 +21,7 @@ Indica el paquete NEXO, los documentos de referencia y los issues que deben cerr
 ## Evidencia de cierre
 
 Registra la versión, el entorno y el resultado observado.
+
+## Trazabilidad SDD (si aplica)
+
+Indica el ID de tarjeta NEXO, directorio de especificación y criterios de aceptación de origen. No dupliques las subtareas de `tasks.md` como issues independientes.
