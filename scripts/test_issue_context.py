@@ -12,7 +12,7 @@ from sync_issues import build_snapshot, parse_dependencies, write_snapshot
 
 
 def issue(n, body, state="open"):
-    return {"title": f"NEXO-{n:03d} · title", "number": n, "body": body,
+    return {"title": f"QUETZIA-{n:03d} · title", "number": n, "body": body,
             "state": state, "updated_at": "2026-12-26T00:00:00Z", "assignees": []}
 
 
@@ -20,15 +20,15 @@ class ProjectionTests(unittest.TestCase):
     def setUp(self):
         self.snapshot = build_snapshot([
             [issue(1, "## Dependencias\n\nSin dependencias previas.\n\n## Alcance\nPRIVATE_BODY", "closed")],
-            [{"pull_request": {}, "title": "NEXO-003"}, issue(
-                2, "## Dependencias\n\n- NEXO-001 (#1)\n- NEXO-999 (#999)\n\n## Alcance\nTarget")],
+            [{"pull_request": {}, "title": "QUETZIA-003"}, issue(
+                2, "## Dependencias\n\n- QUETZIA-001 (#1)\n- QUETZIA-999 (#999)\n\n## Alcance\nTarget")],
         ], "test")
 
     def test_projection_and_filtered_output(self):
-        self.assertEqual(list(self.snapshot["issues"]), ["NEXO-001", "NEXO-002"])
-        output = render(self.snapshot, "NEXO-002")
-        self.assertIn("NEXO-001: #1 closed", output)
-        self.assertIn("NEXO-999: UNKNOWN", output)
+        self.assertEqual(list(self.snapshot["issues"]), ["QUETZIA-001", "QUETZIA-002"])
+        output = render(self.snapshot, "QUETZIA-002")
+        self.assertIn("QUETZIA-001: #1 closed", output)
+        self.assertIn("QUETZIA-999: UNKNOWN", output)
         self.assertIn("Target", output)
         self.assertNotIn("PRIVATE_BODY", output)
         self.assertNotIn("Target", render(self.snapshot, None))
@@ -45,9 +45,9 @@ class ProjectionTests(unittest.TestCase):
                 build_snapshot(payload, "test")
 
     def test_body_integrity(self):
-        self.snapshot["issues"]["NEXO-002"]["body"] = "changed"
+        self.snapshot["issues"]["QUETZIA-002"]["body"] = "changed"
         with self.assertRaises(ValueError):
-            render(self.snapshot, "NEXO-002")
+            render(self.snapshot, "QUETZIA-002")
 
     def test_atomic_replacement_and_stale_policy(self):
         with tempfile.TemporaryDirectory() as tmp:

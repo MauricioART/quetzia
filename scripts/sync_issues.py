@@ -14,8 +14,8 @@ import tempfile
 
 REPO = "MauricioART/quetzia"
 CACHE = Path(__file__).resolve().parents[1] / ".cache/github/snapshot.json"
-ID = re.compile(r"^NEXO-\d{3,}\b", re.ASCII)
-DEPENDENCY = re.compile(r"\b(NEXO-\d{3,})\b")
+ID = re.compile(r"^QUETZIA-\d{3,}\b", re.ASCII)
+DEPENDENCY = re.compile(r"\b(QUETZIA-\d{3,})\b")
 SCHEMA = 1
 
 
@@ -74,7 +74,7 @@ def build_snapshot(payload: list, source: str) -> dict:
         }
         numbers.add(number)
     if not issues:
-        raise ValueError("No NEXO issues; refusing to replace snapshot")
+        raise ValueError("No QUETZIA issues; refusing to replace snapshot")
     return {"schema": SCHEMA, "repository": REPO, "synced_at": utc_now(),
             "source": source, "issues": dict(sorted(issues.items()))}
 
@@ -115,7 +115,7 @@ def main() -> int:
             source = "gh api (paginated)"
         snapshot = build_snapshot(payload, source)
         write_snapshot(args.cache, snapshot)
-        print(f"OK: {len(snapshot['issues'])} NEXO issues; {snapshot['synced_at']}; {source}")
+        print(f"OK: {len(snapshot['issues'])} QUETZIA issues; {snapshot['synced_at']}; {source}")
         return 0
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
         print(f"Sync failed ({type(exc).__name__}): {exc if isinstance(exc, ValueError) else 'check export or gh authentication/network'}. Previous snapshot retained.", file=sys.stderr)
