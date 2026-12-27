@@ -1,0 +1,16 @@
+# Shared defaults for trusted Quetzia checkouts (Codex CLI/IDE).
+# Override the model locally for simpler tasks to preserve the subscription quota.
+model = "gpt-6.3-astra"
+model_reasoning_effort = "medium"
+
+# Operational budgets, not hard API billing limits.
+model_context_window = 250000
+model_auto_compact_token_limit = 150000
+model_auto_compact_token_limit_scope = "total"
+tool_output_token_limit = 8000
+
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = false
