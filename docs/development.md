@@ -20,7 +20,7 @@
 El issue representa el paquete, no cada tarea interna. Evita crear otros issues por cada tarea T001. Conserva la referencia a la tarjeta NEXO correspondiente. El diseño NEXO referido por los issues no está versionado en el repositorio actual; solicita al propietario las referencias autorizadas para el paquete antes de resolver su diseño. No publiques archivos privados por defecto.
 
 ## Ciclo recomendado
-1. Consultar el issue y comprobar dependencias (`gh issue view 1` o GitHub web).
+1. Usar `$issue-context` para recuperar el paquete, comprobar dependencias y coordinar responsable en GitHub (ver sección siguiente).
 2. Crear una rama revisable, por ejemplo `git switch -c feat/nexo-001-viabilidad`. Spec Kit core no crea ramas automáticamente; no instalamos una extensión Git que añada hooks automáticos.
 3. En el chat de Codex, invocar las skills por separado:
    - `$speckit-specify`: issue/card, criterios, documentos aprobados y alcance.
@@ -44,6 +44,12 @@ Identifica las referencias faltantes y decisiones que necesita aprobar el respon
 ```
 
 Para defectos: `$speckit-bug-assess`, `$speckit-bug-fix`, `$speckit-bug-test`, vinculando el issue y usando datos sintéticos. Para cambios pequeños y mecánicos, prompt directo, verificación y PR. El workflow oficial `speckit` está instalado; utilizar manualmente las skills hasta validar el proceso; el workflow no reemplaza los gates adicionales ni el CI.
+
+## Contexto de issues (CLI-first)
+- GitHub CLI autenticado: `python scripts/sync_issues.py` descarga todos los issues paginados sin volcar sus cuerpos al contexto. Solo almacena paquetes NEXO, excluye PR y conserva cuerpos, hashes, fechas, asignaciones y dependencias declaradas. Si no hay CLI autorizado, consulta el issue puntual mediante el conector o importa una exportación REST completa y recién obtenida con `python scripts/sync_issues.py --input export.json`. El import registra cuándo se importó, no garantiza la actualidad de la exportación.
+- La proyección JSON se reemplaza atómicamente en `.cache/github/snapshot.json`, ignorada por Git. Si falla la sincronización conserva la última copia. Cada sesión/worktree mantiene su propia caché; nunca contiene credenciales ni se comparte como mecanismo de coordinación. No hace falta introducir los 54 cuerpos en el contexto del modelo.
+- `python scripts/issue_context.py NEXO-001` devuelve un único cuerpo y el estado de dependencias, sin cuerpos de dependencias. `--index` devuelve únicamente campos resumen. La copia vence a las 24 horas por defecto; `--allow-stale` solo sirve para lectura offline. Un estado desconocido nunca equivale a listo. Las dependencias provienen de la sección Markdown del issue, no de un grafo de bloqueos GitHub.
+- Al iniciar sesión, antes de reclamar trabajo, antes de abrir PR y antes de cerrar, confirma estado y dependencias relevantes en GitHub, revisa comentarios y asignación; no actúes usando solo la copia. Asigna responsable A/B si ambas sesiones usan la misma identidad. Acuerda en qué tarjeta y rama trabaja cada una; no existe bloqueo atómico por comentario. Usa Git/CLI para búsquedas, diffs, logs y pruebas locales; MCP cuando aporte acceso o funcionalidad. Evita imprimir grandes resultados.
 
 ## Dos sesiones/agentes y contexto
 - Usa una rama/worktree por paquete o incremento independiente. No edites el mismo `tasks.md`/contrato desde dos ramas sin coordinación. Valida dependencias y límites de archivos antes de paralelizar. Los artefactos y PR son la transferencia de contexto, no la conversación completa.

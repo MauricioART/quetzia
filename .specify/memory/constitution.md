@@ -35,4 +35,4 @@ Cada historia DEBE tener escenarios de aceptación y tareas de prueba explícita
 
 Esta constitución complementa el diseño aprobado; no reemplaza ni cambia unilateralmente los diez pilares o los criterios NEXO. Toda modificación de principios requiere justificación, revisión por el responsable del proyecto, incremento de versión y evaluación de artefactos afectados. Los ADRs conservan decisiones transversales y sus consecuencias. `AGENTS.md` contiene instrucciones operativas y no duplica esta constitución.
 
-**Version**: 1.0.0 | **Ratified**: TODO(RATIFICATION_DATE): pendiente de aprobación del PR | **Last Amended**: 2026-12-26
+**Version**: 1.0.0 | **Ratified**: 2026-12-27 | **Last Amended**: 2026-12-26

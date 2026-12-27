@@ -93,6 +93,7 @@ if __name__ == "__main__":
     try:
         check_config()
         smoke_test()
+        subprocess.run([sys.executable, str(ROOT / "scripts/test_issue_context.py")], check=True)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError) as exc:
         print(f"Validation failed: {exc}", file=sys.stderr)
         if isinstance(exc, subprocess.CalledProcessError):
