@@ -115,4 +115,13 @@ jobs:
             osascript -e 'tell application "System Events" to key code 53'
             sleep 5
             [[ "$(grep -c '^PASS ' "$log")" == 7 ]]
+            for attempt in {1..20}; do
+              if osascript -e 'tell application "System Events" to get name of windows of every application process whose visible is true' | grep -Fq 'Example Domain'; then
+                echo 'PASS browser_loaded title=Example Domain'
+                exit 0
+              fi
+              sleep 1
+            done
+            echo 'FAIL browser_loaded: Example Domain window title not observed' >&2
+            exit 1
           fi
