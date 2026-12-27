@@ -13,7 +13,7 @@ Indica cualquier condición que siga abierta.
 
 ## Trazabilidad SDD (cuando corresponda)
 
-- Paquete / tarjeta NEXO:
+- Paquete / tarjeta QUETZIA:
 - Especificación, plan y tareas:
 - Dependencias verificadas:
 - [ ] Verifiqué los criterios de aceptación aplicables y registré evidencia (comandos, entorno, resultado).

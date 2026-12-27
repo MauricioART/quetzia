@@ -60,7 +60,7 @@ def render(data: dict, issue_id: str | None) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("issue_id", nargs="?", help="NEXO-001, etc.")
+    group.add_argument("issue_id", nargs="?", help="QUETZIA-001, etc.")
     group.add_argument("--index", action="store_true", help="List summary fields, no bodies")
     parser.add_argument("--cache", type=Path, default=CACHE)
     parser.add_argument("--max-age-hours", type=float, default=24)
