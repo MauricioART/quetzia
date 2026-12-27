@@ -1,4 +1,4 @@
-name: NEXO-001-A desktop smoke
+name: QUETZIA-001-A desktop smoke
 on:
   push:
     branches: [ci/nexo-001-a-smoke]
@@ -69,7 +69,6 @@ jobs:
           cd quetzia_smoke
           if [[ "$TARGET" == macos ]]; then
             for entitlements in macos/Runner/{DebugProfile,Release}.entitlements; do
-              /usr/libexec/PlistBuddy -c 'Add :keychain-access-groups array' "$entitlements"
               /usr/libexec/PlistBuddy -c 'Add :com.apple.security.files.user-selected.read-write bool true' "$entitlements"
             done
           fi
@@ -85,6 +84,16 @@ jobs:
           file "$BINARY"
           if [[ "$TARGET" == macos ]]; then
             lipo "$BINARY" -verify_arch arm64
+            app="${BINARY%/Contents/MacOS/*}"
+            codesign --verify --deep --strict "$app"
+            codesign -d --entitlements - "$app" > "$RUNNER_TEMP/smoke-entitlements.plist"
+            plutil -p "$RUNNER_TEMP/smoke-entitlements.plist"
+            /usr/libexec/PlistBuddy -c 'Print :com.apple.security.app-sandbox' "$RUNNER_TEMP/smoke-entitlements.plist" | grep -Fx true
+            /usr/libexec/PlistBuddy -c 'Print :com.apple.security.files.user-selected.read-write' "$RUNNER_TEMP/smoke-entitlements.plist" | grep -Fx true
+            if /usr/libexec/PlistBuddy -c 'Print :keychain-access-groups' "$RUNNER_TEMP/smoke-entitlements.plist"; then
+              echo 'Unexpected provisioning-only entitlement on the CI test app' >&2
+              exit 1
+            fi
           else
             file "$BINARY" | grep -q 'x86-64'
           fi
@@ -98,30 +107,5 @@ jobs:
             sudo apt-get install -y xvfb xauth xdotool gnome-keyring
             xvfb-run -a dbus-run-session -- bash ../smoke/desktop-linux.sh
           else
-            export TMPDIR="$(mktemp -d)"
-            app="${BINARY%/Contents/MacOS/*}"
-            log="$TMPDIR/desktop.log"
-            touch "$log"
-            trap 'cat "$log"' EXIT
-            open -n --stdout "$log" --stderr "$log" "$app"
-            sleep 10
-            osascript -e 'tell application "System Events" to tell process "quetzia_smoke" to get count of windows'
-            osascript -e 'tell application "System Events" to tell process "quetzia_smoke" to set frontmost to true'
-            osascript -e 'tell application "System Events" to key code 36'
-            sleep 3
-            osascript -e 'tell application "System Events" to keystroke "quetzia-t007.txt"'
-            osascript -e 'tell application "System Events" to key code 36'
-            sleep 3
-            osascript -e 'tell application "System Events" to key code 53'
-            sleep 5
-            [[ "$(grep -c '^PASS ' "$log")" == 7 ]]
-            for attempt in {1..20}; do
-              if osascript -e 'tell application "System Events" to get name of windows of every application process whose visible is true' | grep -Fq 'Example Domain'; then
-                echo 'PASS browser_loaded title=Example Domain'
-                exit 0
-              fi
-              sleep 1
-            done
-            echo 'FAIL browser_loaded: Example Domain window title not observed' >&2
-            exit 1
+            bash ../smoke/desktop-macos.sh
           fi

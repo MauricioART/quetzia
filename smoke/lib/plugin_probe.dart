@@ -1,9 +1,9 @@
 import 'dart:io';
-import 'package:flutter/services.dart' show PlatformException;
 
 import 'package:drift/drift.dart' show GeneratedDatabase, TableInfo;
 import 'package:drift/native.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -67,7 +67,10 @@ Future<String> checkDatabase(Directory folder) async {
 }
 
 Future<String> checkStorage() async {
-  const store = FlutterSecureStorage();
+  // This CI fixture stores synthetic data locally and has no shared keychain.
+  const store = FlutterSecureStorage(
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+  );
   final key = 'quetzia_probe_${DateTime.now().microsecondsSinceEpoch}';
   require(!await store.containsKey(key: key), 'key collision');
   try {
@@ -77,7 +80,9 @@ Future<String> checkStorage() async {
     await store.delete(key: key);
   }
   require(await store.read(key: key) == null, 'delete');
-  return 'create, read, delete, read null';
+  return Platform.isMacOS
+      ? 'local macOS keychain: create, read, delete, read null'
+      : 'create, read, delete, read null';
 }
 
 Future<String> checkUrl() async {
@@ -94,7 +99,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final folder = await Directory.systemTemp.createTemp('quetzia_t007_');
   final results = File('${folder.path}/results.log');
-  final status = ValueNotifier<String>('NEXO-001-A');
+  final status = ValueNotifier<String>('QUETZIA-001-A');
   runApp(
     MaterialApp(
       home: Scaffold(
@@ -110,13 +115,16 @@ Future<void> main() async {
   await WidgetsBinding.instance.endOfFrame;
   Future<void> check(String name, Future<String> Function() action) async {
     status.value = name;
+    stdout.writeln('BEGIN $name');
     String result;
     try {
       result = 'PASS $name ${await action()}';
     } catch (error) {
       result = 'FAIL $name ${error.runtimeType}';
       if (error is StateError) result += ' ${error.message}';
-      if (error is PlatformException) result += ' code=${error.code} message=${error.message}';
+      if (error is PlatformException) {
+        result += ' code=${error.code} message=${error.message}';
+      }
     }
     await results.writeAsString(
       '$result\n',
@@ -132,7 +140,11 @@ Future<void> main() async {
   await check('flutter_secure_storage', checkStorage);
   const name = 'quetzia-t007.txt';
   const types = [
-    XTypeGroup(label: 'Texto', extensions: ['txt'], uniformTypeIdentifiers: ['public.plain-text']),
+    XTypeGroup(
+      label: 'Texto',
+      extensions: ['txt'],
+      uniformTypeIdentifiers: ['public.plain-text'],
+    ),
   ];
   final sample = File.fromUri(folder.uri.resolve(name));
   await check('file_selector.save', () async {
@@ -140,20 +152,31 @@ Future<void> main() async {
       initialDirectory: folder.path,
       suggestedName: name,
       acceptedTypeGroups: types,
+      confirmButtonText: Platform.isMacOS ? 'T007 Save' : null,
     );
-    require(choice?.path == sample.path, 'unexpected location or cancel');
-    await sample.create(exclusive: true);
-    await sample.writeAsString('quetzia-sample', flush: true);
+    if (choice == null) throw StateError('save cancelled');
+    final chosenFile = File(choice.path);
+    require(
+      chosenFile.uri.pathSegments.last == name &&
+          await FileSystemEntity.identical(chosenFile.parent.path, folder.path),
+      'unexpected save location',
+    );
+    await chosenFile.create(exclusive: true);
+    await chosenFile.writeAsString('quetzia-sample', flush: true);
+    stdout.writeln('SAMPLE_PATH ${chosenFile.path}');
     return 'saved';
   });
   await check('file_selector.open', () async {
     final choice = await openFile(
       initialDirectory: folder.path,
       acceptedTypeGroups: types,
+      confirmButtonText: Platform.isMacOS ? 'T007 Open' : null,
     );
-    if (choice == null || choice.path != sample.path) {
-      throw StateError('unexpected selection');
-    }
+    if (choice == null) throw StateError('open cancelled');
+    require(
+      await FileSystemEntity.identical(choice.path, sample.path),
+      'unexpected selection',
+    );
     require(await choice.readAsString() == 'quetzia-sample', 'content');
     return 'contents match';
   });
@@ -161,6 +184,7 @@ Future<void> main() async {
     final choice = await openFile(
       initialDirectory: folder.path,
       acceptedTypeGroups: types,
+      confirmButtonText: Platform.isMacOS ? 'T007 Cancel Probe' : null,
     );
     require(choice == null, 'expected cancellation');
     return 'null';
