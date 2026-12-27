@@ -67,6 +67,12 @@ jobs:
           cp smoke/pubspec.yaml smoke/pubspec.lock quetzia_smoke/
           cp smoke/lib/plugin_probe.dart quetzia_smoke/lib/
           cd quetzia_smoke
+          if [[ "$TARGET" == macos ]]; then
+            for entitlements in macos/Runner/{DebugProfile,Release}.entitlements; do
+              /usr/libexec/PlistBuddy -c 'Add :keychain-access-groups array' "$entitlements"
+              /usr/libexec/PlistBuddy -c 'Add :com.apple.security.files.user-selected.read-write bool true' "$entitlements"
+            done
+          fi
           flutter --no-version-check pub get --enforce-lockfile
           dart analyze lib/plugin_probe.dart
       - name: Compile and inspect Release

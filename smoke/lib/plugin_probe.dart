@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/services.dart' show PlatformException;
 
 import 'package:drift/drift.dart' show GeneratedDatabase, TableInfo;
 import 'package:drift/native.dart';
@@ -115,6 +116,7 @@ Future<void> main() async {
     } catch (error) {
       result = 'FAIL $name ${error.runtimeType}';
       if (error is StateError) result += ' ${error.message}';
+      if (error is PlatformException) result += ' code=${error.code} message=${error.message}';
     }
     await results.writeAsString(
       '$result\n',
@@ -130,7 +132,7 @@ Future<void> main() async {
   await check('flutter_secure_storage', checkStorage);
   const name = 'quetzia-t007.txt';
   const types = [
-    XTypeGroup(label: 'Texto', extensions: ['txt']),
+    XTypeGroup(label: 'Texto', extensions: ['txt'], uniformTypeIdentifiers: ['public.plain-text']),
   ];
   final sample = File.fromUri(folder.uri.resolve(name));
   await check('file_selector.save', () async {
