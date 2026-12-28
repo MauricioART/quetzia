@@ -1,0 +1,17 @@
+name: quetzia_storage
+description: Local SQLite adapter for Quetzia desktop libraries.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: '>=3.14.4 <4.0.0'
+dependencies:
+  quetzia_contracts:
+    path: ../quetzia_contracts
+  quetzia_core:
+    path: ../quetzia_core
+  drift: 2.36.0
+  sqlite3: 3.9.4
+  crypto: ^3.0.7
+  path: ^1.9.1
+dev_dependencies:
+  test: 1.32.0
