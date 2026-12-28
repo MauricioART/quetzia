@@ -18,10 +18,10 @@
 
   [Resultados de T005 y T006 en Actions](research.md#t005-y-t006-en-github-actions) · Ambos runners verificados y ambas compilaciones Release correctas. Apertura interactiva pendiente.
 
-- [ ] T007 [US1] Verificar la resolución de dependencias, los avisos de licencia y las operaciones de los plugins en cada plataforma según `specs/001-viabilidad-entorno/quickstart.md` (FR-001, FR-002, SC-002).
+- [x] T007 [US1] Verificar la resolución de dependencias, los avisos de licencia y las operaciones de los plugins en cada plataforma según `specs/001-viabilidad-entorno/quickstart.md` (FR-001, FR-002, SC-002).
   - [x] Windows 11 x64 · [7/7 comprobaciones correctas, versiones y bloqueos resueltos](research.md#t007-en-windows-x64).
-  - [ ] macOS 15 arm64 · Ventana confirmada. Directorio y persistencia correctos. Almacén seguro fallido, selector y navegador pendientes. [Evidencia](research.md#t007-en-escritorios-de-macos-y-ubuntu)
-  - [ ] Ubuntu 24.04 x64 · Siete comprobaciones automatizadas aprobadas en Xvfb. Pendiente observar la página en el navegador. [Evidencia](research.md#t007-en-escritorios-de-macos-y-ubuntu)
+  - [x] macOS 15 arm64 · Siete operaciones aprobadas. Safari confirmó la URL enviada por `url_launcher` y el título «Example Domain». [Evidencia](research.md#safari-de-extremo-a-extremo)
+  - [x] Ubuntu 24.04 x64 · Siete comprobaciones automatizadas aprobadas en Xvfb y carga de la página confirmada en Chrome. [Evidencia](research.md#t007-en-escritorios-de-macos-y-ubuntu)
 
 ## US2 · Conector, costes y capacidad
 
