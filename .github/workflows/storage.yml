@@ -36,4 +36,3 @@ jobs:
       - run: dart analyze --fatal-infos
       - name: Verify SQLite and interprocess locking
         run: dart test -r expanded --chain-stack-traces
-
