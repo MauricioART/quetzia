@@ -6,4 +6,4 @@
 - [x] Los escenarios se pueden comprobar por separado y cubren resultados observados y bloqueos.
 - [x] Los requisitos identifican qué evidencia permite acreditar un host, un plugin o un conector.
 - [x] El usuario confirma la matriz de plataformas.
-- [ ] El propietario confirma la referencia de diseño antes de fijar la configuración de producto.
+- [x] El propietario confirma la referencia de diseño antes de fijar la configuración de producto.

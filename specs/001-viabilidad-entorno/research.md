@@ -3,6 +3,8 @@
 **Fecha** 2026-12-27 · **Revisión base** `9a11dc6db288775bccd9f061c1a60372b352ad79`
 **Responsable** MauricioART · **Aceptación** [QUETZIA-001](https://github.com/MauricioART/quetzia/issues/1)
 
+**Revisión de cierre** 2026-12-28 (UTC) · `main` en `157fad1f7d045512f1cd6fcc524fb1c874b5fbc3`.
+
 ## Hosts y compilación
 
 El usuario confirmó la matriz de Windows 11 x64, macOS 15 arm64 y Ubuntu 24.04 LTS x64 el 27 de diciembre de 2026.
@@ -10,12 +12,12 @@ El usuario confirmó la matriz de Windows 11 x64, macOS 15 arm64 y Ubuntu 24.04 
 | Destino candidato | Evidencia observada | Ruta y siguiente comprobación |
 |---|---|---|
 | Windows 11 x64 | Host local 26H2, compilación 26300.10251. Flutter 3.50.4 y Dart 3.14.4. La plantilla y la prueba de plugins compilaron y abrieron en modo Release. | [Entorno T004](#ejecución-t004-en-windows-x64) · [Pruebas T007](#t007-en-windows-x64) · [Guía de Flutter para Windows](https://docs.flutter.dev/platform-integration/windows/setup) |
-| macOS 15 arm64 | Acceso interactivo pendiente. GitHub documenta `macos-15` arm64. No se observó una ejecución de Quetzia en ese runner. | Acordar acceso a Mac y verificar `xcodebuild -version`, `sw_vers` y `uname -m`. Xcode 26.2 requiere macOS 15.6 o posterior. Probar `flutter build macos` y abrir la aplicación. [Guía de Flutter para macOS](https://docs.flutter.dev/platform-integration/macos/setup) · [Requisitos de Xcode](https://developer.apple.com/documentation/xcode-release-notes/xcode-26_2-release-notes) · [Runners de GitHub](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) |
-| Ubuntu 24.04 LTS x64 | GitHub Actions ejecutó `Governance / validate` en `ubuntu-24.04`. La ejecución verifica la configuración del repositorio. El acceso a un escritorio Ubuntu sigue pendiente. | Compilar con Clang, CMake, Ninja, pkg-config, GTK 3 y las dependencias del plugin que se resuelva. Abrir la aplicación en una sesión real y probar el servicio de credenciales. [Ejecución de Governance](https://github.com/MauricioART/quetzia/actions/runs/52082905273) · [Guía de Flutter para Linux](https://docs.flutter.dev/platform-integration/linux/setup) |
+| macOS 15 arm64 | Runner `macos-15`, macOS 15.8.3 arm64, Xcode 16.4. La app Release universal arrancó en la sesión gráfica con `open -n`. | `flutter build macos --release`, verificación de arm64 y firma, y apertura con Launch Services. [Job final](https://github.com/MauricioART/quetzia/actions/runs/52205317439/job/161436358558) · [Guía de Flutter para macOS](https://docs.flutter.dev/platform-integration/macos/setup) |
+| Ubuntu 24.04 LTS x64 | Runner `ubuntu-24.04`, Ubuntu 24.04.5 LTS x86_64. El binario Release abrió su ventana bajo X11 con Xvfb. | Clang, CMake, Ninja, pkg-config, GTK 3 y libsecret. `flutter build linux --release`, comprobación ELF y apertura con Xvfb y D-Bus. [Job final](https://github.com/MauricioART/quetzia/actions/runs/52205317439/job/161436358725) · [Guía de Flutter para Linux](https://docs.flutter.dev/platform-integration/linux/setup) |
 
 ## T005 y T006 en GitHub Actions
 
-El 27 de diciembre de 2026 la API de Quetzia confirmó que Actions está habilitado y permite todas las acciones. El repositorio público tiene un workflow propio activo, `Governance`. GitHub ofrece las dos imágenes solicitadas para repositorios públicos. La asignación de una máquina para esta prueba se comprobará al ejecutar el job correspondiente. [Catálogo de runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+El 27 de diciembre de 2026 la API de Quetzia confirmó que Actions está habilitado y permite todas las acciones. El repositorio público tiene un workflow propio activo, `Governance`. GitHub ofrece las dos imágenes solicitadas para repositorios públicos. La primera ejecución obtuvo una máquina para cada destino. [Catálogo de runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
 
 | Tarea | Etiqueta y arquitectura prevista | Evidencia de Quetzia | Compilación de la prueba |
 |---|---|---|---|
@@ -30,12 +32,12 @@ La rama se publicó con autorización. La credencial de GitHub CLI carecía del 
 
 La corrección `db6d19d` puso el ejecutable antes de `-verify_arch arm64` en el comando de Xcode. La [segunda ejecución](https://github.com/MauricioART/quetzia/actions/runs/52169342019) terminó con ambos jobs exitosos. macOS esperó unos cinco minutos en cola antes de recibir un runner.
 
-| Job final | Resultado Release | SHA-256 del ejecutable |
+| Segundo intento | Resultado Release | SHA-256 del ejecutable |
 |---|---|---|
 | [macOS 15.8.3 arm64](https://github.com/MauricioART/quetzia/actions/runs/52169342019/job/161320517740) | 4 min 12 s. Aplicación Mach-O universal. `lipo` confirmó arm64. | `233b7ed67f5df46d671cf5dc1a9f402d1e8b62976efaa98453e359c8e70af344` |
 | [Ubuntu 24.04.5 LTS x64](https://github.com/MauricioART/quetzia/actions/runs/52169342019/job/161320517434) | 2 min 9 s. Ejecutable ELF x86-64. | `d4767aa9686fa44f2c3d226ef03d8d312f0a5a5902cb050a6c6dd314a12d9673` |
 
-Las pruebas posteriores documentan la apertura y las operaciones de los plugins en ambos runners. [Resultados de escritorio](#t007-en-escritorios-de-macos-y-ubuntu)
+**T005 y T006 completadas.** La [ejecución final](https://github.com/MauricioART/quetzia/actions/runs/52205317439) aprobó ambos jobs con el commit de prueba `3a7d81262ed1b462d432780360f0bb5dd6e4ce7f`. Cada job exigió el lockfile y volvió a compilar y abrir la aplicación Release. En macOS, `lipo` confirmó arm64 y `codesign` comprobó la firma antes de `open -n`. En Ubuntu, `file` confirmó ELF x86-64 y `xvfb-run -a dbus-run-session -- bash ../smoke/desktop-linux.sh` abrió la app y automatizó sus diálogos GTK. El SHA-256 de Ubuntu fue `d4767aa9686fa44f2c3d226ef03d8d312f0a5a5902cb050a6c6dd314a12d9673`. Los entornos observados fueron sesiones gráficas automatizadas de CI, con pantalla virtual en Ubuntu. [Resultados de escritorio](#t007-en-escritorios-de-macos-y-ubuntu)
 
 ## T007 en escritorios de macOS y Ubuntu
 
@@ -50,6 +52,8 @@ Las pruebas posteriores documentan la apertura y las operaciones de los plugins 
 En Ubuntu, el ejecutable Release abrió los diálogos nativos bajo X11 con Xvfb. Las siete comprobaciones automatizadas terminaron con `PASS`. La pantalla era virtual. [Job Ubuntu](https://github.com/MauricioART/quetzia/actions/runs/52170680562/job/161324877278)
 
 En la repetición desde `main`, el lanzador abrió Chrome con un perfil temporal en Xvfb. El job consultó Chrome DevTools y exigió la URL exacta y el título esperado antes de aprobar la carga. [Verificación del navegador](https://github.com/MauricioART/quetzia/actions/runs/52178736640/job/161350849427)
+
+El job final de Ubuntu del commit `3a7d812` repitió los siete `PASS` y registró `PASS browser_loaded https://example.com/ title=Example Domain`. El servicio GNOME Keyring y Chrome se ejecutaron en la misma sesión gráfica de prueba. [Job final de Ubuntu](https://github.com/MauricioART/quetzia/actions/runs/52205317439/job/161436358725)
 
 En macOS, `open -n` inició `quetzia_smoke`. El primer intento terminó sin un registro de operaciones. En el segundo, System Events contó una ventana y la captura directa confirmó dos operaciones correctas y una fallida. El job terminó con código 1 tras intentar controlar los diálogos por teclado. El selector y el navegador quedaron por repetir en ese momento. [Primer job macOS](https://github.com/MauricioART/quetzia/actions/runs/52170680562/job/161324876969) · [Segundo job macOS](https://github.com/MauricioART/quetzia/actions/runs/52171449389/job/161327266202)
 
@@ -129,7 +133,7 @@ La ejecución T004 corresponde a la plantilla inicial. T007 recompiló el mismo 
 
 ## Versiones y licencias candidatas
 
-Los índices oficiales del SDK coinciden en **Flutter 3.50.4 con Dart 3.14.4**. Los metadatos de pub.dev confirman los mínimos indicados y que Drift 2.36.0 admite `sqlite3 ^3.4.0`. La resolución y las operaciones se verificaron en Windows. Falta repetirlas en macOS y Ubuntu. [Archivo de Flutter](https://docs.flutter.dev/install/archive) · [Licencia del SDK](https://github.com/flutter/flutter/blob/3.50.4/LICENSE)
+Los índices oficiales del SDK coinciden en **Flutter 3.50.4 con Dart 3.14.4**. Los metadatos de pub.dev confirman los mínimos indicados y que Drift 2.36.0 admite `sqlite3 ^3.4.0`. La resolución y las operaciones se verificaron en los tres destinos. [Archivo de Flutter](https://docs.flutter.dev/install/archive) · [Licencia del SDK](https://github.com/flutter/flutter/blob/3.50.4/LICENSE)
 
 | Capacidad | Versión candidata y licencia directa | Comprobación por plataforma |
 |---|---|---|
@@ -139,15 +143,35 @@ Los índices oficiales del SDK coinciden en **Flutter 3.50.4 con Dart 3.14.4**. 
 | Navegador | `url_launcher` 6.3.3, BSD-3-Clause, Flutter ≥3.41 y Dart ≥3.11. [Paquete](https://pub.dev/packages/url_launcher/versions/6.3.3) | Abrir una URL HTTPS de prueba y observar el resultado. |
 | Almacén de credenciales | `flutter_secure_storage` 11.2.0, BSD-3-Clause, Flutter ≥3.19 y Dart ≥3.8. [Paquete](https://pub.dev/packages/flutter_secure_storage/versions/11.2.0) | Escribir, leer y borrar un valor sintético. Comprobar Keychain en macOS, ATL en Windows y libsecret con servicio disponible en Linux, según las dependencias resueltas. |
 
+## Lockfile y avisos de licencia
+
+Los jobs de macOS y Ubuntu resolvieron con `flutter pub get --enforce-lockfile`. El `pubspec.lock` de la rama de prueba y el usado en Windows tienen el mismo SHA-256 `3b24aad03d386cede97200306bd5e73c4823185c1e907219ef40a48a757e825f`. El lockfile fija las implementaciones nativas.
+
+| Plugin | macOS arm64 | Ubuntu x64 |
+|---|---|---|
+| `path_provider` | `path_provider_foundation 2.6.1` | `path_provider_linux 2.2.3` |
+| `file_selector` | `file_selector_macos 0.9.5+2` | `file_selector_linux 0.9.4+1` |
+| `url_launcher` | `url_launcher_macos 3.2.6` | `url_launcher_linux 3.2.3` |
+| `flutter_secure_storage` | `flutter_secure_storage_darwin 0.4.3` | `flutter_secure_storage_linux 3.0.3` |
+
+Se regeneró `NOTICES.Z` localmente con el generador de bundles de Flutter 3.50.4 (`AssetBundleFactory`, usando el mismo lockfile) para `windows_x64`, `darwin` y `linux_x64`. En cada salida se comprobaron las entradas exactas de los seis paquetes directos y las cuatro implementaciones nativas del destino. Los tres avisos regenerados y el archivo del Release de Windows dieron el mismo SHA-256 `4eca7c8db8d507b837c4476ae287da993014f70b21a904246c5f811d421d1f97`. Los jobs de macOS y Ubuntu no conservaron sus bundles como artefactos. Para esos destinos la verificación se hizo sobre los avisos regenerados. La auditoría de redistribución sigue pendiente antes de distribuir.
+
 ## Conector de suscripción
 
-**Sign in with ChatGPT es un candidato documental.** OpenAI describe el uso de planes Plus y Pro para solicitudes elegibles de Responses API con autorización del usuario. La ruta documentada cubre aplicaciones de código abierto alojadas localmente. La API de licencias de GitHub devolvió 404 para Quetzia y la revisión base carece de un archivo de licencia identificado. El propietario debe confirmar la licencia y la elegibilidad de Quetzia y aportar una cuenta de prueba autorizada. Permanecen pendientes autorización, inferencia con cargo al plan y revocación. [Flujo oficial](https://developers.openai.com/siwc/token-sharing-open-source) · [Inicio rápido](https://developers.openai.com/siwc/quickstart)
+**T009 bloqueada por licencia y acceso de prueba.** La ruta documentada de Sign in with ChatGPT permite solicitar uso del plan Plus o Pro para peticiones elegibles de Responses API en aplicaciones de código abierto alojadas localmente. La consulta `gh api repos/MauricioART/quetzia/license --jq .license.spdx_id` devolvió HTTP 404. La revisión de `main` carece de archivo de licencia y MauricioART indicó que la licencia y el acceso de prueba siguen pendientes. Quedan por verificar elegibilidad, autorización, inferencia con cargo al plan y revocación. Este estado documenta el impedimento requerido por SC-003. [Flujo oficial](https://developers.openai.com/siwc/token-sharing-open-source) · [Inicio rápido](https://developers.openai.com/siwc/quickstart)
 
 ## Decisiones y capacidad
 
-| Pendiente | Responsable | Siguiente comprobación |
+**T010 completada.** MauricioART confirmó 56 h semanales. El repositorio es público y los jobs usaron runners estándar cubiertos por GitHub Actions. Las pruebas se completaron sin gastos adicionales identificados. MauricioART evaluará y aprobará cualquier gasto futuro antes de contratarlo. [Facturación y uso de GitHub Actions](https://docs.github.com/en/actions/concepts/billing-and-usage)
+
+| Pendiente | Responsable | Siguiente acción |
 |---|---|---|
-| Referencia de diseño y versiones definitivas | MauricioART | Confirmar la revisión de diseño autorizada, validar la prueba en los tres destinos y revisar las licencias transitivas. |
-| Acceso y coste de los entornos | MauricioART | Confirmar acceso interactivo a macOS y Ubuntu y coste aplicable de host, runner o herramientas antes de comprometerlo. |
-| Capacidad semanal | MauricioART | Confirmar horas disponibles. El issue estima 8–12 h para la tarjeta A. |
-| Elegibilidad de suscripción | MauricioART | Confirmar licencia y condiciones del proveedor antes de una prueba autorizada de inferencia y revocación. |
+| Suscripción | MauricioART | Decidir la licencia y confirmar elegibilidad y acceso de prueba antes de evaluar autorización, inferencia y revocación. |
+| Configuración definitiva y distribución | MauricioART | Resolver las versiones definitivas y revisar licencias transitivas y requisitos de firma antes de distribuir. |
+
+## Revisión de aceptación
+
+- **FR-001 y SC-001.** El inventario acredita acceso, compilación y apertura en Windows 11 x64, macOS 15 arm64 y Ubuntu 24.04 x64.
+- **FR-002 y SC-002.** Están registradas las revisiones, rutas de compilación, versiones, pruebas de plugins y limitaciones de las sesiones de CI. El arranque 162 de macOS quedó resuelto en el entorno de prueba usando el llavero local sin Keychain Sharing.
+- **FR-003 y SC-003.** La capacidad y el coste de los runners utilizados están documentados. El conector tiene un bloqueo, responsable y siguiente acción. El criterio del issue admite registrar la falta de evidencia de suscripción.
+- **T011 completada.** MauricioART aprobó el inventario técnico y confirmó la sección «Reglas operativas» de la «Guía de integración e implementación» v1.0, del 10 de diciembre de 2026, como referencia de la tarjeta A. Aceptó el cierre del inventario con T009 bloqueada. El estudio de credenciales e intercambio portable corresponde a la tarjeta B.
