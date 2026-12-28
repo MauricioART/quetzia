@@ -25,12 +25,12 @@
 | Trabajo reanudable y estado durable | Borrador versionado relacionado con su entidad propietaria y estado de agenda que conserva la omisión contabilizada. | Reapertura con los mismos valores y versiones, sin repetir el efecto de un envío. |
 | Caché | Vista derivada con ámbito y revisión de origen. Un dato descartable puede residir en memoria. Si se prueba una caché persistente, sus dependencias de borrado se limitan a sus propios derivados. | Purgar, reabrir y reconstruir la vista desde sus fuentes. |
 
-El conjunto exacto de tablas, las columnas de dominio, los puertos públicos y la elección entre caché de memoria o persistente se precisarán con MauricioART antes de fijar el esquema. Usar el caso QZ-12 para seleccionar los registros iniciales y conservar el incremento acotado.
+El [modelo de datos](data-model.md) define ocho tablas y una caché en memoria. El [contrato local](contracts/local-storage.md) concreta la consulta de estado, la escritura de borradores y el acceso exclusivo por biblioteca. La [guía de verificación](quickstart.md) describe las pruebas propuestas. En esta fase los datos privados se representan mediante referencias sintéticas. La comprobación de continuidad cubre la referencia y la versión del borrador.
 
 ## Secuencia propuesta
 
-1. Confirmar la revisión autorizada de las referencias y el límite del esquema inicial. Resolver el mecanismo de propiedad del escritor cuando dos aperturas apunten a la misma biblioteca. Revisar con MauricioART el diseño y las dependencias.
-2. Completar el diccionario de columnas y los contratos del adaptador. Definir las pruebas antes del código y revisar trazabilidad con Spec Kit.
+1. Confirmar las referencias autorizadas y revisar con MauricioART el alcance, el diseño y las dependencias propuestas.
+2. Convertir los escenarios de la guía en tareas de prueba y revisar su trazabilidad con Spec Kit antes de escribir código.
 3. Probar en rojo la apertura, reapertura, separación de bibliotecas e integridad. Implementar la creación transaccional del esquema y los repositorios mínimos para que pasen.
 4. Probar descarte y reconstrucción del recorrido QZ-12 de A, contrastando los registros antes y después del reinicio.
 5. Con dos conexiones sobre un archivo temporal, verificar WAL, visibilidad de datos confirmados y contención. Probar por separado que dos solicitudes para la misma biblioteca pasan por un solo escritor.

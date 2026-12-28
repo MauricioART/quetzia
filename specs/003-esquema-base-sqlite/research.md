@@ -12,8 +12,8 @@
 | Decisión | Propuesta y fundamento |
 | --- | --- |
 | Ubicación de SQLite | Adaptador separado, con dependencias hacia los contratos. Los dos paquetes de QUETZIA-002 conservan el árbol de producción registrado. |
-| Alcance del esquema | Iniciar con el catálogo de versión y la sección mínima de entidades que permita comprobar QZ-12 con datos sintéticos. Confirmar las referencias autorizadas y las entidades concretas antes de declarar el diccionario físico. |
-| Exclusión de escritores | Distinguir la serialización en el proceso de la exclusión cuando se abre una misma biblioteca desde más de una instancia. Revisar el mecanismo de propiedad y comprobar el tratamiento de una contención externa en SQLite real. |
+| Alcance del esquema | El [diccionario propuesto](data-model.md) cubre ocho tablas. Reconstruir la vista desde los registros permite descartar la caché en memoria sin mantener una segunda copia persistente. Contar ventanas únicas permite detectar duplicados en QZ-12. |
+| Exclusión de escritores | Una cola ordena escrituras dentro del proceso. El bloqueo exclusivo por biblioteca coordina instancias distintas. WAL permite comprobar las lecturas concurrentes. La [guía](quickstart.md) prueba estas tres propiedades por separado. |
 | Límite de evolución | B migra identificadores preservando revisiones desconocidas. C ensaya una copia previa, el fallo recuperable y la detección de versiones futuras antes de escribir. A documenta la versión inicial y sus invariantes. |
 
 [Inicio de la tarjeta y solicitud de revisión](https://github.com/MauricioART/quetzia/issues/3#issuecomment-8143186694)
