@@ -13,11 +13,11 @@
 
 ## Fase 2 · Contratos de consumo
 
-- [ ] T003 [US1] Escribir primero `packages/quetzia_core/test/contracts_test.dart` con casos de identidad/revisión, resultados, paginación y reloj controlado. Registrar el fallo previo a la implementación. FR-002, FR-005.
-- [ ] T004 [US1] Implementar en `packages/quetzia_contracts/lib/quetzia_contracts.dart` los identificadores y referencias de [data-model.md](data-model.md), `LocalId.value`, `ActorId.value`, `OperationId.value`, `RevisionRef.id` y `RevisionRef.revisionId`. FR-002.
-- [ ] T005 [US1] Implementar en `packages/quetzia_contracts/lib/quetzia_contracts.dart` los resultados y páginas de [data-model.md](data-model.md), `Ok.value`, `Ok.warnings`, `Err.code`, `Err.message`, `Err.details`, `Page.items`, `Page.nextCursor` y `Page.truncated`. Confirmar ramas de éxito y error, avisos y página final en `contracts_test.dart`. FR-002.
-- [ ] T006 [US1] Declarar en `packages/quetzia_core/lib/quetzia_core.dart` el reloj `Clock.nowUtc` de [data-model.md](data-model.md). Probar que un consumidor usa el instante sintético inyectado. FR-005.
-- [ ] T007 [US1] Escribir primero en `packages/quetzia_core/test/exact_threshold_test.dart` casos por debajo, en y por encima del umbral, denominador inválido y operandos que requieran un producto exacto mayor que el rango seguro de JavaScript. Implementar en `packages/quetzia_core/lib/quetzia_core.dart` los parámetros `ExactThreshold.scaledNumerator`, `ExactThreshold.denominator` y `ExactThreshold.scaledThreshold` de [data-model.md](data-model.md). Registrar el fallo inicial y la ejecución correcta. FR-007.
+- [x] T003 [US1] Escribir primero `packages/quetzia_core/test/contracts_test.dart` con casos de identidad/revisión, resultados, paginación y reloj controlado. Registrar el fallo previo a la implementación. FR-002, FR-005.
+- [x] T004 [US1] Implementar en `packages/quetzia_contracts/lib/quetzia_contracts.dart` los identificadores y referencias de [data-model.md](data-model.md), `LocalId.value`, `ActorId.value`, `OperationId.value`, `RevisionRef.id` y `RevisionRef.revisionId`. FR-002.
+- [x] T005 [US1] Implementar en `packages/quetzia_contracts/lib/quetzia_contracts.dart` los resultados y páginas de [data-model.md](data-model.md), `Ok.value`, `Ok.warnings`, `Err.code`, `Err.message`, `Err.details`, `Page.items`, `Page.nextCursor` y `Page.truncated`. Confirmar ramas de éxito y error, avisos y página final en `contracts_test.dart`. FR-002.
+- [x] T006 [US1] Declarar en `packages/quetzia_core/lib/quetzia_core.dart` el reloj `Clock.nowUtc` de [data-model.md](data-model.md). Probar que un consumidor usa el instante sintético inyectado. FR-005.
+- [x] T007 [US1] Escribir primero en `packages/quetzia_core/test/exact_threshold_test.dart` casos por debajo, en y por encima del umbral, denominador inválido y operandos que requieran un producto exacto mayor que el rango seguro de JavaScript. Implementar en `packages/quetzia_core/lib/quetzia_core.dart` los parámetros `ExactThreshold.scaledNumerator`, `ExactThreshold.denominator` y `ExactThreshold.scaledThreshold` de [data-model.md](data-model.md). Registrar el fallo inicial y la ejecución correcta. FR-007.
 
 ## Fase 3 · Lecturas y comandos
 
