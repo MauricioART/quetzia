@@ -37,3 +37,5 @@ Sobre el commit 49e5e9f, las 11 pruebas de almacenamiento pasaron tanto en Ubunt
 [Linux](https://github.com/MauricioART/quetzia/actions/runs/52254978203/job/161594825200) · [macOS](https://github.com/MauricioART/quetzia/actions/runs/52254978203/job/161594825642) · [PR #63](https://github.com/MauricioART/quetzia/pull/63)
 
 La solicitud de revisión a MauricioART se registró en el issue #3. El autor del PR es también MauricioART, por lo que la revisión se coordina mediante comentarios. El issue continúa abierto para las tarjetas pendientes.
+
+El último commit de evidencia encontró un fallo de aprovisionamiento del runner macOS arm64 antes de ejecutar pasos. Un reintento volvió a quedar en cola. Se cambia la matriz permanente a macos-15-intel, imagen x64 oficial, para verificar el mismo bloqueo de archivos en un grupo de capacidad distinto. Se conserva la evidencia anterior de macOS arm64.
