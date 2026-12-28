@@ -54,3 +54,5 @@ El commit 937f201 aprobó las 27 pruebas de almacenamiento en Ubuntu 24.04 x64 y
 [Linux](https://github.com/MauricioART/quetzia/actions/runs/52326156959/job/161833096458) · [macOS](https://github.com/MauricioART/quetzia/actions/runs/52326156959/job/161833096011) · [PR #64](https://github.com/MauricioART/quetzia/pull/64).
 
 T010 y SC-005 tienen evidencia en los tres sistemas. La revisión de MauricioART se coordina en el issue #3 y el PR. La recuperación guiada y la matriz exhaustiva de interrupciones y versiones futuras corresponden a C. El issue #3 permanece abierto y B queda pendiente de revisión y aceptación.
+
+La repetición del commit de evidencia encontró falta de capacidad de macOS Intel y GitHub canceló su asignación tras 15 minutos. El reintento tampoco recibió runner. Se cambia la matriz permanente al grupo oficial macos-15 arm64 para completar la verificación en otra capacidad. Los resultados aprobados de B en Intel permanecen enlazados arriba. El PR conserva el estado de los checks de la revisión más reciente.
