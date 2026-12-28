@@ -40,4 +40,9 @@ El lote sintético de 1.000 revisiones se registró en 7 157 ms durante la ejecu
 
 Los cierres simulan terminación de proceso. Los puertos de borradores y metadatos generan cero eventos de negocio. El propietario de prueba cubre la ruta con eventos. El [contrato de lectura](contracts/comandos.md) permite a B recuperar sobres. Sigue pendiente probar efectos de consumidores, reanudación del despacho y esperas persistidas en B.
 
-T010 queda pendiente de la matriz Storage en el PR.
+## Matriz Storage del PR #66
+
+La matriz verificó el commit `d683227` (código `dca07bc`). Se aprobaron formato, análisis y 97 pruebas de almacenamiento en cada plataforma, con Dart 3.14.4 y SQLite 3.55.0.
+
+- [Ubuntu 24.04 x64](https://github.com/MauricioART/quetzia/actions/runs/52383561827/job/162029966774).
+- [macOS 15 ARM64](https://github.com/MauricioART/quetzia/actions/runs/52383561827/job/162089606508). El reintento pasó las 97 pruebas en 2 min 6 s.

@@ -28,7 +28,7 @@ Especificación y plan de `6e3c599` aprobados por el solicitante. [Coordinación
 ## Verificación
 
 - [X] T009 Repetir la matriz local y registrar resultados en [evidence.md](evidence.md). Revisar contratos y diferencias respecto a main.
-- [ ] T010 Registrar matriz Storage de Linux y macOS en [evidence.md](evidence.md) tras publicar el PR.
+- [X] T010 Registrar matriz Storage de Linux y macOS en [evidence.md](evidence.md) tras publicar el PR.
 
 ## Orden
 
