@@ -2,6 +2,8 @@
 
 **Rama** `test/quetzia-002-b-paridad` · **Base** `2b02f39` · **Fecha** 2026-12-28 UTC
 
+**Estado** Verificada localmente. [Evidencia](evidence.md)
+
 **Alcance** [QUETZIA-002-B, issue #2](https://github.com/MauricioART/quetzia/issues/2). Verificar el núcleo integrado por la tarjeta A y registrar los resultados observados.
 
 ## Escenarios de uso y pruebas

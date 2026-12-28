@@ -2,7 +2,7 @@
 
 Usar Dart 3.14.4 y Chrome. La [guía de A](../quickstart.md) recoge el entorno, el lockfile y la ruta temporal en Windows.
 
-Desde `packages/quetzia_contracts`:
+Ejecutar en `packages/quetzia_contracts`.
 
 ```text
 dart --suppress-analytics pub get
@@ -11,7 +11,7 @@ dart --suppress-analytics format --output=none --set-exit-if-changed lib
 dart --suppress-analytics analyze --fatal-infos
 ```
 
-Desde `packages/quetzia_core`:
+Ejecutar en `packages/quetzia_core`.
 
 ```text
 dart --suppress-analytics pub get --enforce-lockfile
@@ -24,7 +24,7 @@ dart --suppress-analytics test -p chrome --reporter json
 
 Conservar los informes JSON por separado. Comparar para cada destino los nombres de las pruebas visibles, agrupados por archivo, y comprobar que todas terminan en éxito y sin omisiones.
 
-Desde la raíz, enumerar las fuentes y sus directivas de producción:
+Enumerar las fuentes y sus directivas de producción desde la raíz.
 
 ```text
 git ls-files packages/quetzia_contracts/lib packages/quetzia_core/lib
