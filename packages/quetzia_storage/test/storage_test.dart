@@ -147,7 +147,7 @@ void main() {
     print('SQLite ${sqlite3.version}');
     expect(
       db.select("select name from sqlite_schema where type='table'"),
-      hasLength(8),
+      hasLength(10),
     );
     expect(db.select('pragma journal_mode').single.values.single, 'wal');
     expect(db.select('pragma integrity_check').single.values.single, 'ok');
@@ -181,8 +181,10 @@ void main() {
     );
     store = value(await open());
     expect(
-      db.select('select version from schema_migration').single['version'],
-      1,
+      db
+          .select('select version from schema_migration ORDER BY version')
+          .map((r) => r['version']),
+      [1, 2],
     );
   });
   test('US1 separate libraries and missing file', () async {

@@ -1,8 +1,6 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart'
     show QueryExecutorUser, QueryExecutor, OpeningDetails;
 import 'package:drift/native.dart';
@@ -11,7 +9,14 @@ import 'package:quetzia_contracts/quetzia_contracts.dart';
 import 'package:quetzia_core/quetzia_core.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-import 'src/schema.dart';
+import 'src/schema_v1.dart';
+import 'src/schema_v2.dart';
+import 'src/migrations.dart';
+import 'src/policy_metadata.dart';
+import 'src/policy_writer.dart';
+export 'src/policy_metadata.dart'
+    show Policy, PolicyMetadata, PolicyResolution, PolicyStatus;
+part 'src/policy_repository.dart';
 
 abstract final class Profile {}
 
@@ -47,12 +52,7 @@ typedef StudyState = ({
   int omissions,
 });
 
-final _checksum = sha256.convert(utf8.encode(schema)).toString();
-
-String _utc(DateTime time) {
-  final text = time.toUtc().toIso8601String();
-  return text.length == 24 ? '${text.substring(0, 23)}000Z' : text;
-}
+final _checksum = scriptChecksum(schema);
 
 RevisionId _revision() {
   final random = Random.secure();
@@ -85,7 +85,7 @@ T _transaction<T>(Database db, T Function() work) {
 
 final class _Reader implements QueryExecutorUser {
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => currentSchemaVersion;
   @override
   Future<void> beforeOpen(
     QueryExecutor executor,
@@ -120,6 +120,7 @@ final class LibraryStore
     this._learner,
     this._actor,
     this._clock,
+    this.migrationBackup,
   );
   // The application coordinator owns all opens in a single Dart isolate.
   static final _reserved = <String>{};
@@ -132,9 +133,13 @@ final class LibraryStore
   final LearnerId _learner;
   final ActorId _actor;
   final Clock _clock;
+
+  /// Relative name of the verified pre-migration copy, when this open upgraded v1.
+  final String? migrationBackup;
   Future<void> _writes = Future.value();
   Future<void>? _closing;
-  final _reads = <Future<Result<ReadSnapshot<StudyState>>>>{};
+  final _reads = <Future<Object?>>{};
+  late final PolicyPorts policies = PolicyPorts._(this);
   int _generation = 0;
   StudyQuery? _cachedQuery;
   ReadSnapshot<StudyState>? _cached;
@@ -164,6 +169,7 @@ final class LibraryStore
     NativeDatabase? reader;
     var opened = false;
     File? unfinished;
+    final backup = MigrationBackup();
     try {
       final file = File(path);
       if (!create && !file.existsSync()) return _failure('missing');
@@ -185,12 +191,7 @@ final class LibraryStore
       final writer = db;
       writer.execute('PRAGMA busy_timeout=$busyTimeoutMs');
       if (!create) {
-        if (writer.userVersion != 1) return _failure('schema');
-        final migration = writer.select(
-          'SELECT checksum FROM schema_migration WHERE version=1',
-        );
-        if (migration.length != 1 || migration.single['checksum'] != _checksum)
-          return _failure('schema');
+        validateSchema(writer);
         final scope = writer
             .select(
               'SELECT profile_id,library_id FROM library_scope WHERE slot=1',
@@ -216,11 +217,16 @@ final class LibraryStore
           ]);
           writer.execute('INSERT INTO schema_migration VALUES(1,?,?,?)', [
             _checksum,
-            _utc(clock.nowUtc()),
-            '0.1.0',
+            utcStamp(clock.nowUtc()),
+            storageAppVersion,
           ]);
           writer.userVersion = 1;
+          applyPolicySchema(writer, clock.nowUtc());
         });
+      }
+      if (!create && writer.userVersion == 1) {
+        await backup.create(writer, path);
+        _transaction(writer, () => applyPolicySchema(writer, clock.nowUtc()));
       }
       reader = NativeDatabase.opened(
         sqlite3.open(path, mode: OpenMode.readOnly),
@@ -239,14 +245,40 @@ final class LibraryStore
           learner,
           actor,
           clock,
+          backup.reference,
         ),
       );
     } on SqliteException catch (e) {
-      return _sqlFailure(e);
+      final error = _sqlFailure<LibraryStore>(e);
+      return Err(
+        error.code,
+        error.message,
+        details: {
+          ...error.details,
+          if (backup.reference != null) 'backup': backup.reference,
+          if (backup.reference != null) 'backupVerified': backup.verified,
+        },
+      );
     } on FileSystemException {
-      return _failure('filesystem');
+      return Err(
+        ErrorCode.storageError,
+        'Library storage unavailable',
+        details: {
+          'reason': 'filesystem',
+          if (backup.reference != null) 'backup': backup.reference,
+          if (backup.reference != null) 'backupVerified': backup.verified,
+        },
+      );
     } on StateError {
-      return _failure('configuration');
+      return Err(
+        ErrorCode.storageError,
+        'Library configuration unavailable',
+        details: {
+          'reason': 'configuration',
+          if (backup.reference != null) 'backup': backup.reference,
+          if (backup.reference != null) 'backupVerified': backup.verified,
+        },
+      );
     } finally {
       if (!opened) {
         try {
@@ -304,23 +336,28 @@ final class LibraryStore
 
   @override
   Future<Result<Draft>> execute(DraftInput request, CommandMeta meta) {
+    return _write(meta, () {
+      if (request.payload.trim().isEmpty)
+        return Err(ErrorCode.invalidInput, 'Missing private reference');
+      return _save(request, meta);
+    });
+  }
+
+  Future<Result<T>> _write<T>(CommandMeta meta, Result<T> Function() work) {
     if (_closing != null) return Future.value(_failure('closed'));
     final next = _writes.then((_) {
       try {
         if (meta.libraryId != _library)
-          return Err<Draft>(ErrorCode.incompatibleContext, 'Library mismatch');
+          return Err<T>(ErrorCode.incompatibleContext, 'Library mismatch');
         if (meta.actorId != _actor)
-          return Err<Draft>(ErrorCode.permissionDenied, 'Actor mismatch');
-        if (request.payload.trim().isEmpty)
-          return Err<Draft>(
-            ErrorCode.invalidInput,
-            'Missing private reference',
-          );
-        final result = _transaction(_writer, () => _save(request, meta));
-        if (result is Ok<Draft>) discard();
+          return Err<T>(ErrorCode.permissionDenied, 'Actor mismatch');
+        final result = _transaction(_writer, work);
+        if (result is Ok<T>) discard();
         return result;
+      } on PolicyConflict {
+        return Err<T>(ErrorCode.revisionConflict, 'Policy revision conflict');
       } on SqliteException catch (e) {
-        return _sqlFailure<Draft>(e);
+        return _sqlFailure<T>(e);
       }
     });
     _writes = next.then<void>((_) {}, onError: (Object _) {});
@@ -365,7 +402,7 @@ final class LibraryStore
         draft.revision.value,
         draft.version,
         draft.payload,
-        _utc(draft.updatedAt),
+        utcStamp(draft.updatedAt),
       ],
     );
     return Ok(draft);
@@ -377,12 +414,8 @@ final class LibraryStore
     QueryContext<EntityId<Profile>> context,
   ) async {
     if (_closing != null) return _failure('closed');
-    if (context.libraryId != _library ||
-        context.context != _profile ||
-        context.learnerId != _learner ||
-        context.view != QueryView.current) {
+    if (!_validContext(context))
       return Err(ErrorCode.incompatibleContext, 'Invalid study context');
-    }
     final snapshot = _cached;
     if (_cachedQuery == request && snapshot != null) return Ok(snapshot);
     final pending = _load(request, _generation);
@@ -393,6 +426,12 @@ final class LibraryStore
       _reads.remove(pending);
     }
   }
+
+  bool _validContext(QueryContext<EntityId<Profile>> context) =>
+      context.libraryId == _library &&
+      context.context == _profile &&
+      context.learnerId == _learner &&
+      context.view == QueryView.current;
 
   Future<Result<ReadSnapshot<StudyState>>> _load(
     StudyQuery query,
