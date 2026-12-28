@@ -145,14 +145,8 @@ for attempt in {1..5}; do
   sleep 1
 done
 if [[ "$browser_ok" == false ]]; then
-  if safari_state="$(perl -e 'alarm shift; exec @ARGV' 7 osascript ../smoke/safari-page.applescript "$url" 2>&1)" && [[ "$safari_state" == loaded ]]; then
-    echo "PASS browser_loaded source=url_launcher_safari url=$url title=Example Domain"
-    browser_ok=true
-  else
-    echo "Safari AppleEvent: $safari_state"
-    if screencapture -x "$probe_dir/safari.png"; then
-      swift ../smoke/safari-screen.swift "$probe_dir/safari.png" || true
-    fi
+  if screencapture -x "$probe_dir/safari.png"; then
+    swift ../smoke/safari-screen.swift "$probe_dir/safari.png" || true
   fi
 fi
 
