@@ -4,12 +4,12 @@
 
 **Coordinación** [Issue #2, sesión A y responsable MauricioART](https://github.com/MauricioART/quetzia/issues/2#issuecomment-8140429239).
 
-**Estado** Preparación completada. La implementación empieza con la aprobación de la especificación y el plan.
+**Estado** Especificación y plan aprobados. Implementación en curso.
 
 ## Fase 1 · Preparación
 
-- [ ] T001 Registrar en la [lista de calidad](checklists/requirements.md) la aprobación humana de la especificación y el plan.
-- [ ] T002 Crear `packages/quetzia_contracts/pubspec.yaml` y `packages/quetzia_core/pubspec.yaml` con el SDK acordado, dependencia interna unidireccional y dependencia de pruebas solo de desarrollo. Resolver y guardar `packages/quetzia_core/pubspec.lock`. FR-001, FR-006.
+- [x] T001 Registrar en la [lista de calidad](checklists/requirements.md) la aprobación humana de la especificación y el plan.
+- [x] T002 Crear `packages/quetzia_contracts/pubspec.yaml` y `packages/quetzia_core/pubspec.yaml` con el SDK acordado, dependencia interna unidireccional y dependencia de pruebas solo de desarrollo. Resolver y guardar `packages/quetzia_core/pubspec.lock`. FR-001, FR-006.
 
 ## Fase 2 · Contratos de consumo
 

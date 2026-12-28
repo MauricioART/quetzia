@@ -1,0 +1,11 @@
+name: quetzia_core
+description: Platform-independent ports and computation for Quetzia.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: '>=3.14.4 <4.0.0'
+dependencies:
+  quetzia_contracts:
+    path: ../quetzia_contracts
+dev_dependencies:
+  test: 1.32.0

@@ -21,4 +21,4 @@
 
 ## Revisión
 
-- [ ] El responsable ha aprobado la especificación y el plan para implementar.
+- [x] El solicitante aprobó expresamente la especificación y el plan en la sesión de trabajo.
