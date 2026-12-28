@@ -1,6 +1,6 @@
 # Especificación · QUETZIA-004-A · Confirmar comandos y conservar eventos
 
-**Rama** `feat/quetzia-004-a-comandos` · **Fecha** 2026-12-28 · **Estado** Propuesta para revisión humana
+**Rama** `feat/quetzia-004-a-comandos` · **Fecha** 2026-12-28 · **Estado** Aprobada en `6e3c599`
 
 **Entrada** [Paquete #4](https://github.com/MauricioART/quetzia/issues/4), tarjeta A (8–12 h). [Coordinación](https://github.com/MauricioART/quetzia/issues/4#issuecomment-8163255196). Referencias locales autorizadas de Interacciones del sistema (§2 y §5), Almacenamiento (Transacciones y entrega) y Diseño técnico (Complejidad proporcional al dato).
 

@@ -1,12 +1,12 @@
 # ADR 0003 · Identidad compartida y repetición de comandos durables
 
-**Estado** Propuesta pendiente de aprobación · **Fecha** 2026-12-28 · [QUETZIA-004-A](https://github.com/MauricioART/quetzia/issues/4)
+**Estado** Aceptada como parte del plan de QUETZIA-004-A en `6e3c599` · **Fecha** 2026-12-28 · [QUETZIA-004-A](https://github.com/MauricioART/quetzia/issues/4)
 
 ## Contexto
 
 Los [puertos locales](../../specs/002-nucleo-dart/contracts/local-ports.md) separan lecturas y escrituras, y comparten la clave de operación. La pérdida de una respuesta puede ocurrir después de modificar un recurso. Una lectura posterior podría devolver una revisión diferente.
 
-## Decisión propuesta
+## Decisión
 
 Mantener en todos los propietarios la identidad compuesta por biblioteca, actor y operación. Usar una única codificación canónica versionada en el núcleo puro. El adaptador calcula SHA-256 sobre esos bytes. El tipo de comando, destino, versión, revisión esperada y cuerpo participan en la comparación.
 
@@ -20,4 +20,4 @@ Los propietarios deben conservar lectores de formatos anteriores o migrar sus re
 
 ## Validación
 
-Revisar los [vectores y la matriz de fallos](../../specs/006-comandos-cola-local/quickstart.md) y el [contrato](../../specs/006-comandos-cola-local/contracts/comandos.md). Exigir igualdad de bytes en VM y Chrome, conflicto entre tipos, autorización vigente y recuperación después de un corte. Implementación y validación de estas garantías pendientes.
+Revisar los [vectores y la matriz de fallos](../../specs/006-comandos-cola-local/quickstart.md) y el [contrato](../../specs/006-comandos-cola-local/contracts/comandos.md). Exigir igualdad de bytes en VM y Chrome, conflicto entre tipos, autorización vigente y recuperación después de un corte. Ver [evidencia](../../specs/006-comandos-cola-local/evidence.md).

@@ -6,7 +6,7 @@ El 28 de diciembre de 2026 se actualizó la caché con `scripts/sync_issues.py` 
 
 La dependencia [#3](https://github.com/MauricioART/quetzia/issues/3) está aceptada y completada. Los PR [#63](https://github.com/MauricioART/quetzia/pull/63), [#64](https://github.com/MauricioART/quetzia/pull/64) y [#65](https://github.com/MauricioART/quetzia/pull/65) están en la historia de `main`. `e4f4a15` y la [revisión probada](../005-recuperacion-biblioteca/evidence.md) `bd7aaa6` tienen el mismo árbol `9bec1c9c73bdc2b9e4865c30bcb6a78cc976c81b`. Se mantienen las garantías de copia, WAL, exclusión de escritores, QZ-12 y procedencia explícita de políticas.
 
-El solicitante autorizó consultar los apartados locales citados en la [especificación](spec.md). Solo se registran las decisiones del incremento. La aprobación de este diseño sigue pendiente.
+El solicitante autorizó consultar los apartados locales citados en la [especificación](spec.md). Solo se registran las decisiones del incremento. El solicitante aprobó el diseño en `6e3c599` antes de implementar.
 
 ## Opciones estudiadas
 

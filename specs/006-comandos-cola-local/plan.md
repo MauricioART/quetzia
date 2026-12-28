@@ -2,7 +2,7 @@
 
 **Rama Git** `feat/quetzia-004-a-comandos` · **Base** [main en e4f4a15](https://github.com/MauricioART/quetzia/commit/e4f4a156f8409ceb03b386f1bd005b4629ffe127) · **Fecha** 2026-12-28 · [Especificación](spec.md) · [Issue #4](https://github.com/MauricioART/quetzia/issues/4)
 
-**Estado** Propuesta de la sesión A para aprobación humana de especificación y plan. No se ha modificado el producto. `006` es el número de directorio de Spec Kit.
+**Estado** El solicitante aprobó la especificación y el plan en `6e3c599`. Ver [evidencia de ejecución](evidence.md). `006` es el número de directorio de Spec Kit.
 
 ## Resumen
 
@@ -26,10 +26,10 @@ El [contrato](contracts/comandos.md) fija la identidad, la precedencia de errore
 | Principio | Antes de diseñar | Tras el diseño |
 | --- | --- | --- |
 | I · Trazabilidad | #3 aceptado. A disponible y coordinada. Referencias autorizadas. | US1–US3 y FR-001 a FR-006 se vinculan a SC-001 a SC-004 en la guía. Se reserva a B el despacho. |
-| II · Modularidad | Contratos de 002 y dos implementaciones durables. | Firmas compatibles, serializador puro compartido, resumen y persistencia en el adaptador. Se documenta la decisión transversal en el [ADR propuesto](../../docs/adr/0003-identidad-comandos.md). |
+| II · Modularidad | Contratos de 002 y dos implementaciones durables. | Firmas compatibles, serializador puro compartido, resumen y persistencia en el adaptador. Se documenta la decisión transversal en el [ADR 0003](../../docs/adr/0003-identidad-comandos.md). |
 | III · Integridad | v2 y recuperación de 003 aceptadas. | Recibo histórico, orden por secuencia y una sola confirmación. Sin reconstruir hechos ni selectores. |
 | IV · Privacidad | La biblioteca y el actor se validan al escribir. | Verificar pertenencia antes de consultar el recibo y limitar el contenido de eventos y errores. |
-| V · Evidencia | Línea base ejecutada en Windows. | Pruebas negativas y cortes definidos para cada historia. Aprobación humana y ejecución de A pendientes. |
+| V · Evidencia | Línea base ejecutada en Windows. | Pruebas negativas y cortes definidos para cada historia. Aprobación y ejecución local registradas en la evidencia. |
 
 Sin excepciones propuestas. La constitución exige aprobación de especificación y plan antes del cambio sustantivo. Tras la revisión, preparar tareas con pruebas primero y analizar la coherencia antes de programar.
 

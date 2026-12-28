@@ -11,7 +11,7 @@ Worktree independiente de `main` en `e4f4a15`, Windows x64, Python 3.14.5 y Dart
 | `dart test -p vm --reporter json` y `dart test -p chrome --reporter json` en el núcleo | 16 casos por destino, mismos archivos y nombres en los cuatro archivos, sin omisiones. |
 | `dart test -r expanded --chain-stack-traces` en almacenamiento | 65 pruebas aprobadas en Windows, incluidos procesos hijos. |
 
-El primer intento de almacenamiento no resolvió el host de la biblioteca nativa fijada por sqlite3. El compilador web tampoco pudo interpretar la ruta temporal del sandbox. Las repeticiones en el host terminaron correctamente. La [evidencia de otros sistemas](../005-recuperacion-biblioteca/evidence.md) pertenece a #3. No se ha ejecutado A en ninguna plataforma.
+El primer intento de almacenamiento no resolvió el host de la biblioteca nativa fijada por sqlite3. El compilador web tampoco pudo interpretar la ruta temporal del sandbox. Las repeticiones en el host terminaron correctamente. La [evidencia de otros sistemas](../005-recuperacion-biblioteca/evidence.md) pertenece a #3. La validación posterior de A consta en [evidence.md](evidence.md).
 
 ## Reproducir desde la raíz del worktree
 
@@ -35,7 +35,7 @@ Set-Location ../..
 git diff --check
 ```
 
-## Matriz que debe añadirse al implementar A
+## Matriz de aceptación de A
 
 Usar directorios temporales independientes, reloj fijo, dos ámbitos y operaciones sintéticas. Para cada fila registrar el fallo inicial, el resultado tras implementar y el commit probado. Repetir almacenamiento en Windows y en la matriz Storage de Linux y macOS.
 
