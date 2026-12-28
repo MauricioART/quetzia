@@ -18,18 +18,33 @@ on run argv
                 end if
               end try
             end repeat
-            if browserWindow is front window then
-              keystroke "l" using {command down}
-              delay 0.4
-              try
-                set focusedField to value of attribute "AXFocusedUIElement"
-                if role of focusedField is "AXTextField" and (value of focusedField as text) is expectedURL then return "loaded"
-              end try
-            end if
           end if
         end repeat
-        return "Safari windows: " & (windowTitles as text) & "; expected URL not observed"
+        if (count of windows) is 0 then return "Safari has no window"
+        if name of window 1 does not contain "Example Domain" then
+          return "Safari windows: " & (windowTitles as text) & "; expected title not observed"
+        end if
       end tell
     end tell
+
+    -- Copy the already open tab's address. The only input is keyboard shortcuts
+    -- in the disposable runner, and the clipboard is restored afterwards.
+    set previousClipboard to the clipboard
+    set the clipboard to ""
+    tell application "System Events"
+      tell process "Safari"
+        set frontmost to true
+        keystroke "l" using {command down}
+        delay 0.5
+        keystroke "c" using {command down}
+        delay 0.4
+      end tell
+    end tell
+    set copiedAddress to the clipboard as text
+    set the clipboard to previousClipboard
+    tell application "System Events" to tell process "Safari" to key code 53
+    if copiedAddress is expectedURL then return "loaded"
+    if copiedAddress starts with "https://example.com/" then return "Example Domain displayed; copied public URL does not match this execution: " & copiedAddress
+    return "Example Domain displayed; clipboard did not provide the expected URL"
   end timeout
 end run
