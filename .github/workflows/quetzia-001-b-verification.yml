@@ -8,92 +8,98 @@ permissions:
   contents: read
 
 jobs:
-  produce:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - system: macos
-            runner: macos-15
-          - system: ubuntu
-            runner: ubuntu-24.04
-    runs-on: ${{ matrix.runner }}
+  ubuntu-baseline:
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
-    env:
-      SYSTEM: ${{ matrix.system }}
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
-      - name: Verify host
+      - name: Produce Ubuntu artifacts and verify local and Windows inputs
         shell: bash
         run: |
+          source /etc/os-release
+          echo "$PRETTY_NAME"
           uname -m
-          if [[ "$SYSTEM" == macos ]]; then
-            sw_vers
-            [[ "$(sw_vers -productVersion)" == 15.* && "$(uname -m)" == arm64 ]]
-          else
-            source /etc/os-release
-            echo "$PRETTY_NAME"
-            [[ "$ID" == ubuntu && "$VERSION_ID" == 24.04 && "$(uname -m)" == x86_64 ]]
-          fi
-      - name: Generate portable artifacts
-        shell: bash
-        run: |
+          [[ "$ID" == ubuntu && "$VERSION_ID" == 24.04 && "$(uname -m)" == x86_64 ]]
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/python" -m pip install --only-binary=:all: 'PyNaCl==1.6.2'
-          "$RUNNER_TEMP/venv/bin/python" verification-b/portable.py prepare "$SYSTEM" "$RUNNER_TEMP/portable"
+          py="$RUNNER_TEMP/venv/bin/python"
+          "$py" -m pip install --only-binary=:all: 'PyNaCl==1.6.2'
+          "$py" verification-b/portable.py prepare ubuntu "$RUNNER_TEMP/out"
+          mkdir "$RUNNER_TEMP/in"
+          cp "$RUNNER_TEMP/out/"* verification-b/windows/* "$RUNNER_TEMP/in/"
+          "$py" verification-b/portable.py verify ubuntu "$RUNNER_TEMP/in" --origins windows ubuntu
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: portable-${{ matrix.system }}
-          path: ${{ runner.temp }}/portable
+          name: portable-ubuntu
+          path: ${{ runner.temp }}/out
           retention-days: 7
-      - name: Native account separation
+      - name: Verify Secret Service account separation
         shell: bash
         run: |
-          if [[ "$SYSTEM" == ubuntu ]]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends gnome-keyring libsecret-tools dbus-daemon
-          fi
-          bash verification-b/native-accounts.sh "$SYSTEM"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gnome-keyring libsecret-tools dbus-daemon
+          bash verification-b/native-accounts.sh ubuntu
 
-  consume:
-    needs: produce
-    if: ${{ !cancelled() }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - system: macos
-            runner: macos-15
-          - system: ubuntu
-            runner: ubuntu-24.04
-    runs-on: ${{ matrix.runner }}
+  macos-matrix:
+    runs-on: macos-15
     timeout-minutes: 12
-    env:
-      SYSTEM: ${{ matrix.system }}
+    needs: ubuntu-baseline
+    if: ${{ !cancelled() }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Produce macOS artifacts
+        shell: bash
+        run: |
+          sw_vers
+          uname -m
+          [[ "$(sw_vers -productVersion)" == 15.* && "$(uname -m)" == arm64 ]]
+          python3 -m venv "$RUNNER_TEMP/venv"
+          py="$RUNNER_TEMP/venv/bin/python"
+          "$py" -m pip install --only-binary=:all: 'PyNaCl==1.6.2'
+          "$py" verification-b/portable.py prepare macos "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: portable-macos
+          path: ${{ runner.temp }}/out
+          retention-days: 7
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: portable-ubuntu
+          path: ${{ runner.temp }}/in
+      - name: Verify local, Windows and Ubuntu inputs
+        shell: bash
+        run: |
+          cp "$RUNNER_TEMP/out/"* verification-b/windows/* "$RUNNER_TEMP/in/"
+          "$RUNNER_TEMP/venv/bin/python" verification-b/portable.py verify macos "$RUNNER_TEMP/in"
+      - name: Verify Keychain account separation
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: bash verification-b/native-accounts.sh macos
+
+  ubuntu-macos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    needs: macos-matrix
+    if: ${{ !cancelled() }}
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          pattern: portable-*
-          path: ${{ runner.temp }}/portable
-          merge-multiple: true
-      - name: Verify imported artifacts
+          name: portable-macos
+          path: ${{ runner.temp }}/in
+      - name: Verify macOS inputs on Ubuntu
         shell: bash
         run: |
+          source /etc/os-release
+          echo "$PRETTY_NAME"
           uname -m
-          if [[ "$SYSTEM" == macos ]]; then
-            sw_vers
-            [[ "$(sw_vers -productVersion)" == 15.* && "$(uname -m)" == arm64 ]]
-          else
-            source /etc/os-release
-            echo "$PRETTY_NAME"
-            [[ "$ID" == ubuntu && "$VERSION_ID" == 24.04 && "$(uname -m)" == x86_64 ]]
-          fi
-          cp verification-b/windows/* "$RUNNER_TEMP/portable/"
+          [[ "$ID" == ubuntu && "$VERSION_ID" == 24.04 && "$(uname -m)" == x86_64 ]]
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/python" -m pip install --only-binary=:all: 'PyNaCl==1.6.2'
-          "$RUNNER_TEMP/venv/bin/python" verification-b/portable.py verify "$SYSTEM" "$RUNNER_TEMP/portable"
+          py="$RUNNER_TEMP/venv/bin/python"
+          "$py" -m pip install --only-binary=:all: 'PyNaCl==1.6.2'
+          "$py" verification-b/portable.py verify ubuntu "$RUNNER_TEMP/in" --origins macos
