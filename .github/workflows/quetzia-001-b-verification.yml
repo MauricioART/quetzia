@@ -1,0 +1,99 @@
+name: QUETZIA-001-B portability verification
+
+on:
+  push:
+    branches: [ci/quetzia-001-b-verification]
+
+permissions:
+  contents: read
+
+jobs:
+  produce:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: macos
+            runner: macos-15
+          - system: ubuntu
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    env:
+      SYSTEM: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Verify host
+        shell: bash
+        run: |
+          uname -m
+          if [[ "$SYSTEM" == macos ]]; then
+            sw_vers
+            [[ "$(sw_vers -productVersion)" == 15.* && "$(uname -m)" == arm64 ]]
+          else
+            source /etc/os-release
+            echo "$PRETTY_NAME"
+            [[ "$ID" == ubuntu && "$VERSION_ID" == 24.04 && "$(uname -m)" == x86_64 ]]
+          fi
+      - name: Generate portable artifacts
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --only-binary=:all: 'PyNaCl==1.6.2'
+          "$RUNNER_TEMP/venv/bin/python" verification-b/portable.py prepare "$SYSTEM" "$RUNNER_TEMP/portable"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: portable-${{ matrix.system }}
+          path: ${{ runner.temp }}/portable
+          retention-days: 7
+      - name: Native account separation
+        shell: bash
+        run: |
+          if [[ "$SYSTEM" == ubuntu ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends gnome-keyring libsecret-tools dbus-daemon
+          fi
+          bash verification-b/native-accounts.sh "$SYSTEM"
+
+  consume:
+    needs: produce
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: macos
+            runner: macos-15
+          - system: ubuntu
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    env:
+      SYSTEM: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: portable-*
+          path: ${{ runner.temp }}/portable
+          merge-multiple: true
+      - name: Verify imported artifacts
+        shell: bash
+        run: |
+          uname -m
+          if [[ "$SYSTEM" == macos ]]; then
+            sw_vers
+            [[ "$(sw_vers -productVersion)" == 15.* && "$(uname -m)" == arm64 ]]
+          else
+            source /etc/os-release
+            echo "$PRETTY_NAME"
+            [[ "$ID" == ubuntu && "$VERSION_ID" == 24.04 && "$(uname -m)" == x86_64 ]]
+          fi
+          cp verification-b/windows/* "$RUNNER_TEMP/portable/"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --only-binary=:all: 'PyNaCl==1.6.2'
+          "$RUNNER_TEMP/venv/bin/python" verification-b/portable.py verify "$SYSTEM" "$RUNNER_TEMP/portable"
