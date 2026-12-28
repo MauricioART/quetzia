@@ -1,0 +1,122 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:drift/drift.dart'
+    show QueryExecutorUser, QueryExecutor, OpeningDetails;
+import 'package:drift/native.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqlite3/sqlite3.dart';
+
+import 'schema_v1.dart' as v1;
+import 'schema_v2.dart';
+
+String scriptChecksum(String text) =>
+    sha256.convert(utf8.encode(text)).toString();
+String utcStamp(DateTime time) {
+  final text = time.toUtc().toIso8601String();
+  return text.length == 24 ? '${text.substring(0, 23)}000Z' : text;
+}
+
+List<List<Object?>> _catalog(Database db) => db
+    .select(
+      "SELECT type,name,tbl_name,sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY name",
+    )
+    .map((r) => r.values.toList())
+    .toList();
+
+/// Check actual constraints and indexes as well as the recorded script hashes.
+void validateSchema(Database db) {
+  final version = db.userVersion;
+  if (version < 1 || version > currentSchemaVersion) throw StateError('schema');
+  final expected = sqlite3.openInMemory();
+  try {
+    expected.execute(v1.schema);
+    if (version == 2) expected.execute(policySchema);
+    if (jsonEncode(_catalog(db)) != jsonEncode(_catalog(expected)))
+      throw StateError('catalog');
+  } finally {
+    expected.close();
+  }
+  final entries = db.select(
+    'SELECT version,checksum FROM schema_migration ORDER BY version',
+  );
+  final checksums = [scriptChecksum(v1.schema), scriptChecksum(policySchema)];
+  if (entries.length != version) throw StateError('history');
+  for (var i = 0; i < version; i++) {
+    if (entries[i]['version'] != i + 1 ||
+        entries[i]['checksum'] != checksums[i])
+      throw StateError('checksum');
+  }
+  validateIntegrity(db);
+}
+
+void validateIntegrity(Database db) {
+  if (db.select('PRAGMA integrity_check').any((r) => r.values.single != 'ok') ||
+      db.select('PRAGMA foreign_key_check').isNotEmpty)
+    throw StateError('integrity');
+}
+
+/// Runs inside the caller's transaction for both fresh files and v1 upgrades.
+void applyPolicySchema(Database db, DateTime now) {
+  db.execute(policySchema);
+  db.execute('INSERT INTO schema_migration VALUES(2,?,?,?)', [
+    scriptChecksum(policySchema),
+    utcStamp(now),
+    storageAppVersion,
+  ]);
+  db.userVersion = currentSchemaVersion;
+  validateSchema(db);
+}
+
+final class _ExistingSchema implements QueryExecutorUser {
+  _ExistingSchema(this.schemaVersion);
+  @override
+  final int schemaVersion;
+  @override
+  Future<void> beforeOpen(
+    QueryExecutor executor,
+    OpeningDetails details,
+  ) async {}
+}
+
+/// The application lock is held, and no transaction or reader is active.
+/// Set backupReference before copying so callers retain a diagnostic on failure.
+final class MigrationBackup {
+  String? reference;
+  bool verified = false;
+  Future<void> create(Database writer, String path) async {
+    final root = Directory(p.dirname(path));
+    final staging = root.createTempSync('pre-v2-');
+    final target = p.join(staging.path, 'library.db');
+    reference = p.relative(target, from: root.path);
+    final executor = NativeDatabase.opened(
+      writer,
+      closeUnderlyingOnClose: false,
+    );
+    try {
+      await executor.ensureOpen(_ExistingSchema(writer.userVersion));
+      await executor.runCustom('VACUUM INTO ?', [target]);
+    } finally {
+      await executor.close();
+    }
+    final copy = sqlite3.open(target, mode: OpenMode.readOnly);
+    try {
+      validateSchema(copy);
+      if (copy.userVersion != 1) throw StateError('backup_version');
+      final original = writer.select('SELECT * FROM library_scope');
+      if (jsonEncode(
+            copy
+                .select('SELECT * FROM library_scope')
+                .map((r) => r.values.toList())
+                .toList(),
+          ) !=
+          jsonEncode(original.map((r) => r.values.toList()).toList())) {
+        throw StateError('backup_scope');
+      }
+    } finally {
+      copy.close();
+    }
+    verified = true;
+  }
+}
