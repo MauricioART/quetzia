@@ -19,13 +19,8 @@ final class PolicyPorts
     CreateCommandMeta meta,
   ) {
     final store = _store;
-    if (store._closing != null) return Future.value(_failure('closed'));
-    if (meta.libraryId != store._library)
-      return Future.value(
-        Err(ErrorCode.incompatibleContext, 'Library mismatch'),
-      );
-    if (meta.actorId != store._actor)
-      return Future.value(Err(ErrorCode.permissionDenied, 'Actor mismatch'));
+    final denied = store._checkCommand<List<PolicyResolution>>(meta);
+    if (denied != null) return Future.value(denied);
     final List<PolicyMetadata> prepared;
     try {
       if (request.length > 1000)
@@ -38,9 +33,29 @@ final class PolicyPorts
         Err(ErrorCode.invalidInput, 'Invalid policy metadata'),
       );
     }
-    return store._write(
+    return store._write<List<PolicyResolution>>(
       meta,
-      () => Ok(
+      type: 'policy.adapt',
+      target: meta.libraryId.value,
+      body: {
+        'records': prepared.map(
+          (record) => {
+            'revision_id': record.revisionId.value,
+            'policy_id': record.policyId.value,
+            'kind': record.kind,
+            'selector_version': record.selectorVersion,
+            'payload': canonicalPayload(record.payload),
+            'payload_schema_version': record.payloadSchemaVersion,
+            'source_ref': record.sourceRef,
+          },
+        ),
+      },
+      encode: (values) => {
+        'ids': [for (final value in values) value.metadata.revisionId.value],
+      },
+      decode: (receipt) =>
+          replayPolicies(store._writer, prepared, receipt['ids']),
+      apply: (_) => Ok(
         adaptPolicies(
           store._writer,
           prepared,

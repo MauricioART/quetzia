@@ -63,12 +63,12 @@ void main() {
     }
   }
 
-  for (final v in [3, 2147483647, 0, -1]) {
+  for (final v in [4, 2147483647, 0, -1]) {
     test('US2 refuse version $v twice', () async {
       final db = m.legacy(dir);
       db.userVersion = v;
       db.close();
-      await rejected(v > 2 ? 'future_schema' : 'unknown_schema');
+      await rejected(v > 3 ? 'future_schema' : 'unknown_schema');
     });
   }
   for (final entry in {'empty': '', 'garbage': 'this is not sqlite'}.entries) {
@@ -85,10 +85,15 @@ void main() {
     'DROP INDEX attempts_by_learner',
     "UPDATE act_attempt_draft SET attempt_id='orphan'",
   ]) {
-    for (final version in [1, 2]) {
+    for (final version in [1, 2, 3]) {
       test('US2 v$version invalid library $change', () async {
         m.legacy(dir).close();
         if (version == 2) {
+          final old = sqlite3.open(path);
+          applyPolicySchema(old, f.FixedClock().nowUtc());
+          old.close();
+        }
+        if (version == 3) {
           final migrated = f.value(await m.open(dir));
           await migrated.close();
         }
@@ -113,7 +118,7 @@ void main() {
     expect(wal.readAsBytesSync(), committedWal);
     final db = sqlite3.open(path, mode: OpenMode.readOnly);
     addTearDown(db.close);
-    expect(db.userVersion, 3);
+    expect(db.userVersion, 4);
     expect(
       db
           .select('SELECT payload_ref FROM act_attempt_draft')
@@ -123,7 +128,7 @@ void main() {
       'wal-sentinel',
     );
   }, timeout: const Timeout(Duration(minutes: 1)));
-  test('US2 unknown policy selector survives v2 reopening', () async {
+  test('US2 unknown policy selector survives v3 reopening', () async {
     final first = f.value(await m.open(dir, create: true));
     final record = policies.metadata(109, selector: '9.0');
     f.value(await first.policies.execute([record], f.creation));
@@ -155,7 +160,7 @@ void main() {
         final source = m.legacy(dir);
         final original = m.rows(source);
         source.close();
-        final debris = dir.createTempSync('pre-v2-');
+        final debris = dir.createTempSync('pre-v3-');
         final partial = File(p.join(debris.path, 'library.db'))
           ..writeAsStringSync('truncated');
         if (crash) {
@@ -186,7 +191,7 @@ void main() {
           expect(err.message, isNot(contains(path)));
         }
         final committed = cut == OpeningPoint.committed;
-        final beforeRetry = snapshot(path, committed ? 2 : 1);
+        final beforeRetry = snapshot(path, committed ? 3 : 1);
         void checkRows(Map<String, List<Map<String, Object?>>> actual) {
           for (final entry in original.entries) {
             if (entry.key == 'schema_migration') {
@@ -225,9 +230,9 @@ void main() {
           } finally {
             await store.close();
           }
-          final migrated = snapshot(path, 2);
+          final migrated = snapshot(path, 3);
           checkRows(migrated);
-          expect(migrated['schema_migration'], hasLength(2));
+          expect(migrated['schema_migration'], hasLength(3));
           expect(copies(), hasLength(committed ? 2 : 3));
           expect(partial.readAsStringSync(), 'truncated');
           if (cut != OpeningPoint.reserved)
@@ -420,7 +425,7 @@ void main() {
       expect(err.details['action'], 'preserve');
       expect(err.details['retryable'], false);
       expect(err.details['backupVerified'], true);
-      snapshot(path, 2);
+      snapshot(path, 3);
       final next = f.value(await m.open(dir));
       expect(next.migrationBackup, isNull);
       await next.close();
@@ -453,4 +458,27 @@ void main() {
     await f.value(await m.open(dir)).close();
     expect(copies(), hasLength(1));
   });
+
+  test(
+    'rollback restores a v2 origin if command tables fail before commit',
+    () async {
+      final old = m.legacy(dir);
+      applyPolicySchema(old, f.FixedClock().nowUtc());
+      final before = m.rows(old);
+      old.close();
+      final result = await observeOpening((point) {
+        if (point == OpeningPoint.commandsApplied)
+          throw StateError('interrupt');
+      }, () => m.open(dir));
+      final failure = result as Err;
+      expect(failure.details['backupVerified'], true);
+      expect(snapshot(path, 2), before);
+      expect(
+        snapshot(p.join(dir.path, failure.details['backup'] as String), 2),
+        before,
+      );
+      await f.value(await m.open(dir)).close();
+      expect(snapshot(path, 3)['command_result'], isEmpty);
+    },
+  );
 }

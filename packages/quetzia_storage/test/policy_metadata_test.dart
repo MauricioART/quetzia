@@ -28,6 +28,11 @@ PolicyMetadata metadata(
   sourceRef: source,
 );
 
+final differentOperation = CreateCommandMeta(
+  libraryId: fixture.library,
+  actorId: fixture.actor,
+  operationId: OperationId('other'),
+);
 void main() {
   late Directory dir;
   late LibraryStore store;
@@ -165,7 +170,7 @@ void main() {
       final result = await store.policies.execute([
         metadata(111),
         metadata(110, selector: '2.1'),
-      ], fixture.creation);
+      ], differentOperation);
       expect((result as Err).code, ErrorCode.revisionConflict);
       expect(
         (await store.policies.read(
@@ -305,7 +310,7 @@ void main() {
         expect(
           (await store.policies.execute([
             changed,
-          ], fixture.creation) as Err).code,
+          ], differentOperation) as Err).code,
           ErrorCode.revisionConflict,
         );
       }
@@ -343,6 +348,7 @@ void main() {
     },
   );
   test('US3 batch exactly at limit and library mismatch', () async {
+    final watch = Stopwatch()..start();
     expect(
       await store.policies.execute(
         List.generate(1000, (i) => metadata(2000 + i)),
@@ -350,6 +356,7 @@ void main() {
       ),
       isA<Ok>(),
     );
+    print('1000 policies in ${watch.elapsedMilliseconds} ms');
     expect(db.select('SELECT * FROM me_policy_revision'), hasLength(1000));
     final wrong = CreateCommandMeta(
       libraryId: LibraryId(fixture.id(9000)),

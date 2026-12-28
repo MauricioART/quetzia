@@ -10,8 +10,9 @@ import 'package:quetzia_core/quetzia_core.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'src/schema_v1.dart';
-import 'src/schema_v2.dart';
+import 'src/schema_v3.dart';
 import 'src/migrations.dart';
+import 'src/command_writer.dart';
 import 'src/recovery.dart';
 import 'src/policy_metadata.dart';
 import 'src/policy_writer.dart';
@@ -135,7 +136,7 @@ final class LibraryStore
   final ActorId _actor;
   final Clock _clock;
 
-  /// Relative name of the verified pre-migration copy, when this open upgraded v1.
+  /// Relative name of the verified pre-migration copy, when this open upgraded a library.
   final String? migrationBackup;
   Future<void> _writes = Future.value();
   Future<void>? _closing;
@@ -234,10 +235,10 @@ final class LibraryStore
             storageAppVersion,
           ]);
           writer.userVersion = 1;
-          applyPolicySchema(writer, clock.nowUtc());
+          applyPendingSchemas(writer, clock.nowUtc());
         });
       }
-      if (checkedVersion == 1) {
+      if (checkedVersion != null && checkedVersion < currentSchemaVersion) {
         await _upgrade(writer, path, clock, backup);
         migrated = true;
         checkpoint(OpeningPoint.committed);
@@ -313,7 +314,7 @@ final class LibraryStore
       checkpoint(OpeningPoint.verified);
       writer.execute('BEGIN IMMEDIATE');
       try {
-        applyPolicySchema(writer, clock.nowUtc());
+        applyPendingSchemas(writer, clock.nowUtc());
         writer.execute('COMMIT');
         checkpoint(OpeningPoint.commitReturned);
       } catch (_) {
@@ -382,26 +383,113 @@ final class LibraryStore
     _cached = null;
   }
 
-  @override
-  Future<Result<Draft>> execute(DraftInput request, CommandMeta meta) {
-    return _write(meta, () {
-      if (request.payload.trim().isEmpty)
-        return Err(ErrorCode.invalidInput, 'Missing private reference');
-      return _save(request, meta);
-    });
+  Err<T>? _checkCommand<T>(CommandMeta meta) {
+    if (_closing != null) return _failure('closed');
+    if (meta.libraryId != _library) {
+      return Err(ErrorCode.incompatibleContext, 'Library mismatch');
+    }
+    if (meta.actorId != _actor) {
+      return Err(ErrorCode.permissionDenied, 'Actor mismatch');
+    }
+    return null;
   }
 
-  Future<Result<T>> _write<T>(CommandMeta meta, Result<T> Function() work) {
-    if (_closing != null) return Future.value(_failure('closed'));
-    final next = _writes.then((_) {
+  @override
+  Future<Result<Draft>> execute(DraftInput request, CommandMeta meta) {
+    final denied = _checkCommand<Draft>(meta);
+    if (denied != null) return Future.value(denied);
+    if (request.payload.trim().isEmpty) {
+      return Future.value(
+        Err(ErrorCode.invalidInput, 'Missing private reference'),
+      );
+    }
+    final id = request.attempt.value;
+    return _write<Draft>(
+      meta,
+      type: 'draft.save',
+      target: id,
+      body: {'payload_ref': request.payload},
+      authorize: () {
+        final accessible = _writer.select(
+          'SELECT 1 FROM act_attempt WHERE attempt_id=? AND learner_id=?',
+          [id, _learner.value],
+        );
+        return accessible.isEmpty
+            ? Err(ErrorCode.unknownReference, 'Unknown attempt')
+            : null;
+      },
+      apply: (_) => _save(request, meta),
+      encode: (value) => {
+        'attempt': id,
+        'revision': value.revision.value,
+        'version': value.version,
+        'updated_at': utcStamp(value.updatedAt),
+      },
+      decode: (record) {
+        if (record
+            case {
+              'attempt': final String attempt,
+              'revision': final String revision,
+              'version': final int version,
+              'updated_at': final String stamp,
+            }
+            when attempt == id && version > 0) {
+          final date = DateTime.parse(stamp);
+          if (utcStamp(date) == stamp)
+            return (
+              revision: RevisionId(revision),
+              version: version,
+              updatedAt: date,
+              payload: request.payload,
+            );
+        }
+        throw const FormatException('Invalid draft receipt');
+      },
+    );
+  }
+
+  bool _uncertain = false;
+  Future<Result<T>> _write<T>(
+    CommandMeta meta, {
+    required String type,
+    required String target,
+    required JsonObject body,
+    Err<T>? Function()? authorize,
+    required CommandAction<T> apply,
+    required JsonObject Function(T) encode,
+    required T Function(JsonObject) decode,
+  }) {
+    // The immutable identity was checked before capturing the request.
+    // Already accepted commands drain even when close() has been called.
+    final next = _writes.then<Result<T>>((_) {
+      if (_uncertain) return _failure('reopen_required', retryable: true);
       try {
-        if (meta.libraryId != _library)
-          return Err<T>(ErrorCode.incompatibleContext, 'Library mismatch');
-        if (meta.actorId != _actor)
-          return Err<T>(ErrorCode.permissionDenied, 'Actor mismatch');
-        final result = _transaction(_writer, work);
-        if (result is Ok<T>) discard();
-        return result;
+        return runCommand<T>(
+          db: _writer,
+          meta: meta,
+          type: type,
+          hash: commandHash(type, target, meta, body),
+          authorize: () {
+            if (_writer.select(
+              'SELECT 1 FROM library_scope WHERE slot=1 AND library_id=? AND profile_id=?',
+              [_library.value, _profile.value],
+            ).isEmpty) {
+              return Err<T>(ErrorCode.incompatibleContext, 'Scope changed');
+            }
+            return authorize?.call();
+          },
+          apply: apply,
+          encode: encode,
+          decode: decode,
+          clock: _clock,
+          changed: discard,
+        );
+      } on UncertainCommit {
+        _uncertain = true;
+        discard();
+        // Closing waits for the queue, including this turn. Do not await here.
+        close();
+        return _failure('reopen_required', retryable: true);
       } on PolicyConflict {
         return Err<T>(ErrorCode.revisionConflict, 'Policy revision conflict');
       } on SqliteException catch (e) {

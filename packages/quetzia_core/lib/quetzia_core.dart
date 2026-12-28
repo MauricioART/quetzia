@@ -3,6 +3,8 @@ library;
 
 import 'package:quetzia_contracts/quetzia_contracts.dart';
 
+export 'src/command_encoding.dart' show commandBytes;
+
 abstract interface class ReadPort<Request, Response, Context extends Object> {
   Future<Result<ReadSnapshot<Response>>> read(
     Request request,
