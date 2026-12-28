@@ -8,6 +8,7 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
+import 'recovery.dart';
 import 'schema_v1.dart' as v1;
 import 'schema_v2.dart';
 
@@ -24,6 +25,25 @@ List<List<Object?>> _catalog(Database db) => db
     )
     .map((r) => r.values.toList())
     .toList();
+
+final class ScopeMismatch implements Exception {}
+
+int inspectLibrary(Database db, String profile, String library) {
+  final version = db.userVersion;
+  if (version > currentSchemaVersion) throw OpeningIssue.futureSchema;
+  if (version < 1) throw OpeningIssue.unknownSchema;
+  try {
+    validateSchema(db);
+    final scope = db
+        .select('SELECT profile_id,library_id FROM library_scope WHERE slot=1')
+        .single;
+    if (scope['profile_id'] != profile || scope['library_id'] != library)
+      throw ScopeMismatch();
+  } on StateError {
+    throw OpeningIssue.invalidLibrary;
+  }
+  return version;
+}
 
 /// Check actual constraints and indexes as well as the recorded script hashes.
 void validateSchema(Database db) {
@@ -60,6 +80,7 @@ void validateIntegrity(Database db) {
 /// Runs inside the caller's transaction for both fresh files and v1 upgrades.
 void applyPolicySchema(Database db, DateTime now) {
   db.execute(policySchema);
+  checkpoint(OpeningPoint.schemaApplied);
   db.execute('INSERT INTO schema_migration VALUES(2,?,?,?)', [
     scriptChecksum(policySchema),
     utcStamp(now),
@@ -90,6 +111,7 @@ final class MigrationBackup {
     final staging = root.createTempSync('pre-v2-');
     final target = p.join(staging.path, 'library.db');
     reference = p.relative(target, from: root.path);
+    checkpoint(OpeningPoint.reserved);
     final executor = NativeDatabase.opened(
       writer,
       closeUnderlyingOnClose: false,
@@ -100,6 +122,7 @@ final class MigrationBackup {
     } finally {
       await executor.close();
     }
+    checkpoint(OpeningPoint.copied);
     final copy = sqlite3.open(target, mode: OpenMode.readOnly);
     try {
       validateSchema(copy);

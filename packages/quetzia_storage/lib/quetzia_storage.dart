@@ -12,6 +12,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'src/schema_v1.dart';
 import 'src/schema_v2.dart';
 import 'src/migrations.dart';
+import 'src/recovery.dart';
 import 'src/policy_metadata.dart';
 import 'src/policy_writer.dart';
 export 'src/policy_metadata.dart'
@@ -145,6 +146,9 @@ final class LibraryStore
   ReadSnapshot<StudyState>? _cached;
 
   /// The caller supplies an authorized scope and an existing library directory.
+  /// On storage failure, details.action guides explicit recovery. A relative
+  /// backup reference describes this attempt only, never permission to restore.
+  /// Retry an existing library with create=false to revalidate committed data.
   static Future<Result<LibraryStore>> open({
     required Directory directory,
     required EntityId<Profile> profile,
@@ -161,45 +165,54 @@ final class LibraryStore
     try {
       path = p.join(directory.resolveSymbolicLinksSync(), 'library.db');
     } on FileSystemException {
-      return _failure('directory');
+      return OpeningIssue.directory.error();
     }
-    if (!_reserved.add(path)) return _failure('in_use', retryable: true);
+    if (!_reserved.add(path)) return OpeningIssue.inUse.error();
     RandomAccessFile? lock;
     Database? db;
     NativeDatabase? reader;
     var opened = false;
     File? unfinished;
     final backup = MigrationBackup();
+    Err<LibraryStore> failure(OpeningIssue issue) =>
+        issue.error(backup: backup.reference, verified: backup.verified);
+    var migrated = false;
     try {
       final file = File(path);
-      if (!create && !file.existsSync()) return _failure('missing');
+      if (!create && !file.existsSync()) return OpeningIssue.missing.error();
       lock = File('$path.lock').openSync(mode: FileMode.append);
       try {
         lock.lockSync(FileLock.exclusive);
       } on FileSystemException {
-        return _failure('in_use', retryable: true);
+        return OpeningIssue.inUse.error();
       }
       if (create && file.existsSync())
         return Err(ErrorCode.invalidState, 'Library already exists');
+      int? checkedVersion;
       if (create) {
         // Reserve a new file exclusively so a failed initialization can only
         // discard the empty library created by this call.
         file.createSync(exclusive: true);
         unfinished = file;
+      } else {
+        // SQLite sees the committed WAL even when the main header is stale.
+        final probe = sqlite3.open(path, mode: OpenMode.readOnly);
+        try {
+          probe.execute('PRAGMA busy_timeout=$busyTimeoutMs');
+          checkpoint(OpeningPoint.inspect);
+          checkedVersion = inspectLibrary(probe, profile.value, library.value);
+        } finally {
+          probe.close();
+        }
       }
+      checkpoint(OpeningPoint.writer);
       db = sqlite3.open(path, mode: OpenMode.readWrite);
       final writer = db;
       writer.execute('PRAGMA busy_timeout=$busyTimeoutMs');
-      if (!create) {
-        validateSchema(writer);
-        final scope = writer
-            .select(
-              'SELECT profile_id,library_id FROM library_scope WHERE slot=1',
-            )
-            .single;
-        if (scope['profile_id'] != profile.value ||
-            scope['library_id'] != library.value)
-          return Err(ErrorCode.incompatibleContext, 'Library scope mismatch');
+      if (!create &&
+          inspectLibrary(writer, profile.value, library.value) !=
+              checkedVersion) {
+        throw OpeningIssue.uncertain;
       }
       writer.execute('PRAGMA foreign_keys=ON');
       writer.execute('PRAGMA synchronous=FULL');
@@ -207,7 +220,7 @@ final class LibraryStore
               'wal' ||
           writer.select('PRAGMA foreign_keys').single.values.single != 1 ||
           writer.select('PRAGMA synchronous').single.values.single != 2)
-        return _failure('configuration');
+        return OpeningIssue.configuration.error();
       if (create) {
         _transaction(writer, () {
           writer.execute(schema);
@@ -224,15 +237,17 @@ final class LibraryStore
           applyPolicySchema(writer, clock.nowUtc());
         });
       }
-      if (!create && writer.userVersion == 1) {
-        await backup.create(writer, path);
-        _transaction(writer, () => applyPolicySchema(writer, clock.nowUtc()));
+      if (checkedVersion == 1) {
+        await _upgrade(writer, path, clock, backup);
+        migrated = true;
+        checkpoint(OpeningPoint.committed);
       }
       reader = NativeDatabase.opened(
         sqlite3.open(path, mode: OpenMode.readOnly),
       );
       await reader.ensureOpen(_Reader());
       await _Reader.configure(reader);
+      checkpoint(OpeningPoint.readerReady);
       opened = true;
       return Ok(
         LibraryStore._(
@@ -248,36 +263,24 @@ final class LibraryStore
           backup.reference,
         ),
       );
+    } on ScopeMismatch {
+      return Err(ErrorCode.incompatibleContext, 'Library scope mismatch');
+    } on OpeningIssue catch (issue) {
+      return failure(issue);
     } on SqliteException catch (e) {
-      final error = _sqlFailure<LibraryStore>(e);
-      return Err(
-        error.code,
-        error.message,
-        details: {
-          ...error.details,
-          if (backup.reference != null) 'backup': backup.reference,
-          if (backup.reference != null) 'backupVerified': backup.verified,
-        },
+      final issue = OpeningIssue.fromSql(e);
+      return failure(
+        migrated && issue == OpeningIssue.database
+            ? OpeningIssue.readerFailed
+            : issue,
       );
     } on FileSystemException {
-      return Err(
-        ErrorCode.storageError,
-        'Library storage unavailable',
-        details: {
-          'reason': 'filesystem',
-          if (backup.reference != null) 'backup': backup.reference,
-          if (backup.reference != null) 'backupVerified': backup.verified,
-        },
+      return failure(
+        migrated ? OpeningIssue.readerFailed : OpeningIssue.filesystem,
       );
     } on StateError {
-      return Err(
-        ErrorCode.storageError,
-        'Library configuration unavailable',
-        details: {
-          'reason': 'configuration',
-          if (backup.reference != null) 'backup': backup.reference,
-          if (backup.reference != null) 'backupVerified': backup.verified,
-        },
+      return failure(
+        migrated ? OpeningIssue.readerFailed : OpeningIssue.configuration,
       );
     } finally {
       if (!opened) {
@@ -287,6 +290,51 @@ final class LibraryStore
           _release(path, db, lock, unfinished);
         }
       }
+    }
+  }
+
+  static Future<void> _upgrade(
+    Database writer,
+    String path,
+    Clock clock,
+    MigrationBackup backup,
+  ) async {
+    try {
+      checkpoint(OpeningPoint.beforeCopy);
+      await backup.create(writer, path);
+    } on Exception {
+      throw OpeningIssue.backupFailed;
+    } on StateError {
+      throw OpeningIssue.backupFailed;
+    }
+    // A failed COMMIT may have ended the transaction. Only promise rollback
+    // after observing that ROLLBACK itself succeeded.
+    try {
+      checkpoint(OpeningPoint.verified);
+      writer.execute('BEGIN IMMEDIATE');
+      try {
+        applyPolicySchema(writer, clock.nowUtc());
+        writer.execute('COMMIT');
+        checkpoint(OpeningPoint.commitReturned);
+      } catch (_) {
+        if (writer.autocommit) throw OpeningIssue.uncertain;
+        try {
+          writer.execute('ROLLBACK');
+        } on SqliteException {
+          throw OpeningIssue.uncertain;
+        }
+        rethrow;
+      }
+    } on OpeningIssue {
+      rethrow;
+    } on SqliteException catch (e) {
+      final issue = OpeningIssue.fromSql(e);
+      if (issue != OpeningIssue.database) throw issue;
+      throw OpeningIssue.migrationFailed;
+    } on Exception {
+      throw OpeningIssue.migrationFailed;
+    } on StateError {
+      throw OpeningIssue.migrationFailed;
     }
   }
 
