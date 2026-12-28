@@ -91,13 +91,18 @@ Future<String> checkStorage() async {
 }
 
 Future<String> checkUrl() async {
-  final testUrl = Uri.https('example.com', '/');
+  const safariProbe = String.fromEnvironment('T007_SAFARI_PROBE');
+  final testUrl = Uri.https(
+    'example.com',
+    '/',
+    safariProbe.isEmpty ? null : {'quetzia_t007': safariProbe},
+  );
   final supported = await canLaunchUrl(testUrl);
   require(
     await launchUrl(testUrl, mode: LaunchMode.externalApplication),
     'launch',
   );
-  return 'canLaunchUrl=$supported launchUrl=true';
+  return 'canLaunchUrl=$supported launchUrl=true url=$testUrl';
 }
 
 Future<void> main() async {

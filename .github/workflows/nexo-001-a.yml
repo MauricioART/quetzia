@@ -79,7 +79,11 @@ jobs:
         env:
           BINARY: ${{ matrix.binary }}
         run: |
-          flutter --no-version-check build "$TARGET" --release --no-pub -t lib/plugin_probe.dart
+          build_args=()
+          if [[ "$TARGET" == macos ]]; then
+            build_args+=("--dart-define=T007_SAFARI_PROBE=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT")
+          fi
+          flutter --no-version-check build "$TARGET" --release --no-pub -t lib/plugin_probe.dart "${build_args[@]}"
           test -x "$BINARY"
           file "$BINARY"
           if [[ "$TARGET" == macos ]]; then
