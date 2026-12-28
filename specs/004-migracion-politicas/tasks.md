@@ -27,4 +27,4 @@ T001 precede T002–T004. US2 y US3 comparten modelo y repositorio y se implemen
 
 ## Fase final · Convergencia
 
-- [ ] T010 Publicar cuando el solicitante autorice y verificar las 27 pruebas de B en Linux y macOS mediante .github/workflows/storage.yml. Registrar los enlaces en evidence.md para completar SC-005. La implementación local y su regresión están verificadas.
+- [x] T010 Publicar cuando el solicitante autorice y verificar las 27 pruebas de B en Linux y macOS mediante .github/workflows/storage.yml. Registrar los enlaces en evidence.md para completar SC-005. La implementación local y su regresión están verificadas.

@@ -1,6 +1,6 @@
 # Validación prevista · QUETZIA-003-B
 
-Usar Dart 3.14.4 y el lockfile integrado del adaptador. Las pruebas utilizan SQLite real en temporales y referencias sintéticas. La [evidencia local](evidence.md) registra su ejecución. Linux y macOS quedan pendientes de CI.
+Usar Dart 3.14.4 y el lockfile integrado del adaptador. Las pruebas utilizan SQLite real en temporales y referencias sintéticas. La [evidencia local](evidence.md) registra su ejecución. La evidencia incluye los resultados de CI en Linux y macOS.
 
 ## US1 · Migración real de A
 

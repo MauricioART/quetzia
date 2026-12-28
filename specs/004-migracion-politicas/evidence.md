@@ -47,4 +47,10 @@ La revisión con las guías Dart y seguridad comprobó SQL parametrizado, rollba
 
 La API recibe un Map tipado con claves únicas. Su normalización valida valores JSON y conserva una copia canónica e inmutable. La validación editorial de parámetros y cualquier decodificador de importación curricular pertenecen al propietario que entrega esos metadatos. El registro real de correspondencias empieza vacío. Los identificadores desconocidos se conservan y bloquean la obtención de un selector utilizable.
 
-La verificación de B en Linux y macOS queda pendiente de publicar la rama y ejecutar Storage. El workflow integrado ya incluye el paquete completo, pero los resultados de A no acreditan B. SC-005 tiene evidencia local y un pendiente explícito T010. La recuperación guiada y la matriz exhaustiva de interrupciones y versiones futuras corresponden a C. El issue #3 se mantiene abierto y B queda pendiente de revisión y CI.
+## Verificación de B en GitHub Actions
+
+El commit 937f201 aprobó las 27 pruebas de almacenamiento en Ubuntu 24.04 x64 y macOS 15 Intel x64. Ambos jobs usaron Dart 3.14.4 y SQLite 3.55.0 y aprobaron resolución con lockfile exigido, formato y análisis. Se verificaron la migración del archivo real de A, la copia v1, los casos de resolución de políticas y el bloqueo entre procesos. macOS esperó capacidad antes de iniciar y completó todas las pruebas.
+
+[Linux](https://github.com/MauricioART/quetzia/actions/runs/52326156959/job/161833096458) · [macOS](https://github.com/MauricioART/quetzia/actions/runs/52326156959/job/161833096011) · [PR #64](https://github.com/MauricioART/quetzia/pull/64).
+
+T010 y SC-005 tienen evidencia en los tres sistemas. La revisión de MauricioART se coordina en el issue #3 y el PR. La recuperación guiada y la matriz exhaustiva de interrupciones y versiones futuras corresponden a C. El issue #3 permanece abierto y B queda pendiente de revisión y aceptación.
