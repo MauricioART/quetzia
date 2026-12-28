@@ -28,7 +28,7 @@ En los tres destinos, Quetzia debe comprobar el perfil y propósito antes de lee
 
 ### Rutas a verificar
 
-Cada celda indica un ensayo que comprende un viaje de solicitud y otro de dictamen en sentido inverso, además de restaurar una copia sintética en el destino. Los cruces requieren evidencia por sentido. El resultado de T007 acredita selector, almacenamiento básico y SQLite; estas rutas permanecen pendientes.
+Cada celda identifica un ensayo. En el prototipo, cada dirección verifica una solicitud y un dictamen de referencia cruzada recibidos del origen, además de restaurar una copia sintética en el destino. Los cruces requieren evidencia por sentido. Los resultados observados están en la sección de ejecución.
 
 | Origen → destino | Windows | macOS | Ubuntu |
 |---|---|---|---|
@@ -53,6 +53,31 @@ Secuencia candidata: crear una instantánea SQLite consistente y verificar los a
 
 ## Próximas decisiones
 
-- **MauricioART** revisa las referencias de diseño aplicables a B y aprueba las decisiones de plataforma. La firma de distribución se verifica sobre el artefacto que se vaya a distribuir.
+- **MauricioART** aprobó el ADR 0002. Queda por confirmar la evidencia final de plataforma. La firma de distribución se verifica sobre el artefacto que se vaya a distribuir.
 - **MauricioART** confirma versión, dependencias nativas y licencia de la biblioteca de protección tras el ensayo de empaquetado y cruce. Hasta entonces, la decisión permanece propuesta.
 - **MauricioART** coordina los casos cruzados y de recuperación. Los paquetes responsables de los adaptadores, revisión y restauración reciben estas verificaciones como entrada de implementación.
+
+## Ejecución de las pruebas de B
+
+MauricioART aprobó el ADR 0002. La aceptación cubre el enfoque de custodia, separación de artefactos y recuperación. El binding de producto, el contrato de archivos y los resultados de la aplicación Flutter precisan verificación por separado.
+
+**Prototipo.** La rama local `ci/quetzia-001-b-verification` (`da9e4ad`) contiene el ensayo independiente, con PyNaCl 1.6.2 como binding de prueba a libsodium. Las identidades son vectores sintéticos públicos del ensayo. El resultado acredita el uso de las operaciones de la biblioteca y la lectura de los artefactos de prueba. La habilitación de un formato de producto y de su binding de Dart sigue pendiente.
+
+| Caso | Resultado en Windows 11 x64, build 26300 | Límite |
+|---|---|---|
+| T003, custodia | DPAPI `CurrentUser` protegió un valor sintético y otro proceso de PowerShell lo recuperó bajo el mismo usuario. | La sesión tiene un token estándar. Falta ejecutar como otra cuenta del SO para acreditar el aislamiento. La prueba tampoco ejerce la separación entre perfiles dentro de Quetzia. |
+| T005, `WIN-WIN` | PyNaCl 1.6.2 verificó solicitud y dictamen sintéticos. Rechazó destinatario distinto, alteración, firma de otro emisor, vencimiento y revocación simulada. La segunda importación dejó un solo recibo en SQLite. | Ensayo de biblioteca y prototipo, con dos identidades sintéticas en una cuenta del SO. |
+| T007, `WIN-WIN` | SQLite 3.50.4 de Python restauró el borrador y el historial. Rechazó perfil ajeno, versión futura, ruta ajena al conjunto permitido y hash inválido. Dos procesos terminaron antes y después del cambio de referencia. El reinicio leyó la referencia esperada, conservó la biblioteca previa y dejó el encargo abierto por revalidar y el proveedor sin autorización. | Ensayo local de archivos y SQLite. T006 conserva su prueba separada con SQLite 3.55.0 del binario de A. |
+
+Comandos de verificación local, desde el directorio del prototipo y con su entorno temporal de Python:
+
+```text
+python -m pip install --only-binary=:all: PyNaCl==1.6.2
+python portable.py prepare windows fixtures
+python portable.py verify windows fixtures --origins windows
+```
+
+### Bloqueos de entorno
+
+- **Windows 11 x64.** Se confirmó que la identidad de ejecución carece de privilegios administrativos incluso fuera del sandbox. MauricioART debe habilitar una segunda cuenta de prueba con una sesión separada para comprobar separación real del SO. Los perfiles de aplicación deben verificarse cuando exista el adaptador de Quetzia.
+- **macOS 15 arm64 y Ubuntu 24.04 x64.** La prueba específica de B está preparada en la rama de verificación. La publicación de la rama y su ejecución en runners están pendientes de autorización. La autorización anterior para la rama de la tarjeta A cubría las pruebas de A.

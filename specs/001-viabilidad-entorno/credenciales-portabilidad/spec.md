@@ -1,6 +1,6 @@
 # Especificación de QUETZIA-001-B · Credenciales, portabilidad y recuperación
 
-**Rama** `docs/quetzia-001-b-matriz` · **Estado** Propuesta para revisión
+**Rama** `docs/quetzia-001-b-matriz` · **Estado** ADR aceptado, verificación en curso
 **Origen** [QUETZIA-001, tarjeta B](https://github.com/MauricioART/quetzia/issues/1) · **Responsable** MauricioART
 **Entrada verificada** [Inventario de la tarjeta A](../research.md) · **Base** `f1a6e1e`
 

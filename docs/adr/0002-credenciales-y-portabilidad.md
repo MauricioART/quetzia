@@ -1,12 +1,12 @@
 # ADR 0002 · Custodia local y artefactos portables
 
-**Estado** Propuesto · **Fecha** 2026-12-28 (UTC) · **Responsable** MauricioART · **Origen** [QUETZIA-001-B](https://github.com/MauricioART/quetzia/issues/1)
+**Estado** Aceptado por MauricioART · **Fecha** 2026-12-28 (UTC) · **Responsable** MauricioART · **Origen** [QUETZIA-001-B](https://github.com/MauricioART/quetzia/issues/1)
 
 ## Contexto
 
 La tarjeta A acreditó operaciones básicas de credenciales, archivos y SQLite en los tres destinos. La plataforma de origen protege el secreto con sus propias reglas. Los datos que necesitan moverse entre sistemas requieren un formato independiente del almacén local.
 
-## Decisión propuesta
+## Decisión
 
 - Custodiar secretos por cuenta del sistema y resolver referencias por perfil y propósito a través del adaptador. Recrear vínculos y autorizaciones en el destino.
 - Ofrecer una copia propia de la biblioteca con instantánea verificable. Para compartir un curso o tramitar una revisión, usar la operación y el formato de su alcance.

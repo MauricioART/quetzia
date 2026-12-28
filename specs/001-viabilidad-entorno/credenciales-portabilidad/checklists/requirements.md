@@ -4,4 +4,5 @@
 - [x] La evidencia de la tarjeta A y el ensayo de SQLite están identificados con su alcance.
 - [x] Hay casos comprobables de cambio de perfil, identidad ajena, alteración de archivo, ausencia de red e interrupción de restauración.
 - [x] La matriz identifica un responsable y el siguiente ensayo para cada sistema.
-- [ ] MauricioART confirma las referencias de diseño de B y aprueba la propuesta de decisión.
+- [x] MauricioART aprueba el ADR 0002 como decisión de esta tarjeta.
+- [ ] MauricioART confirma las referencias de diseño específicas de B y revisa el alcance de la evidencia final.

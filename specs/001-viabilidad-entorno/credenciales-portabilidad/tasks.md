@@ -22,8 +22,14 @@
 - [x] T006 [US3] Comprobar en Windows con SQLite 3.55.0 que la instantánea conserva una revisión y un borrador confirmados con WAL activo, que abre íntegra y no recibe ediciones posteriores. [Resultado](research.md#restauración-segura-y-alcance-del-ensayo) (FR-003; SC-003).
 - [ ] T007 [US3] Sobre una copia de prueba, comprobar restauración en destino limpio, versión futura, perfil ajeno, interrupción y revalidación de permisos para las rutas de la matriz. Registrar qué puede recuperar el usuario tras perder credenciales (FR-003, FR-004; SC-002, SC-003).
 
+## Avance de las pruebas
+
+- T003 verificó DPAPI entre procesos de la cuenta actual de Windows. Falta una segunda cuenta de Windows y la ejecución de los almacenes nativos en macOS y Ubuntu.
+- T004 verificó el binding de ensayo PyNaCl 1.6.2 en Windows. La verificación del binding de producto y el empaquetado Flutter siguen pendientes.
+- T005 y T007 pasaron en el prototipo local `WIN-WIN`. Los casos con macOS o Ubuntu esperan su ejecución en los runners. [Resultados](research.md#ejecución-de-las-pruebas-de-b)
+
 ## Aceptación
 
-- [ ] T008 Revisar especificación y ADR con MauricioART. Confirmar referencias de diseño, evidencia por plataforma y pendientes con responsable. Registrar la decisión y asignar las pruebas de producto a sus incrementos de implementación (FR-005; SC-004).
+- [ ] T008 Revisar con MauricioART las referencias de diseño, la evidencia por plataforma y los pendientes de implementación. El ADR 0002 quedó aceptado. Registrar el resto de la aceptación y asignar las pruebas de producto a sus incrementos de implementación (FR-005; SC-004).
 
 T003, T004 y el ensayo de instantánea son independientes. T005 requiere una opción de protección y un prototipo autorizado. T007 requiere formato de copia y prototipo de restauración. Los casos que dependan de implementación se transfieren con su estado y evidencia al paquete correspondiente.
