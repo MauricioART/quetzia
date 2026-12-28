@@ -24,7 +24,7 @@
 
 ## Avance de las pruebas
 
-- T003 verificó DPAPI entre procesos de la cuenta actual de Windows y la separación entre cuentas del SO con Secret Service en Ubuntu y Keychain en macOS. Falta una segunda cuenta de Windows y el aislamiento de perfiles de Quetzia.
+- T003 verificó el aislamiento entre cuentas del SO en Windows con DPAPI, Ubuntu con Secret Service y macOS con Keychain. Quedan por verificar el aislamiento entre perfiles de Quetzia y las condiciones de almacén bloqueado o ausente en el producto. [Resultado de Windows y seguimiento](research.md#t003--aislamiento-entre-cuentas-de-windows-y-perfiles-de-quetzia)
 - T004 verificó el binding de ensayo PyNaCl 1.6.2 en Windows, macOS y Ubuntu. La verificación del binding de producto y el empaquetado Flutter siguen pendientes.
 - T005 y T007 pasaron las nueve rutas del prototipo. El reintento selectivo verificó las tres rutas con macOS como destino. [Resultados](research.md#ejecución-de-las-pruebas-de-b)
 
