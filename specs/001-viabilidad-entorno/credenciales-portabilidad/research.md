@@ -61,7 +61,7 @@ Secuencia candidata: crear una instantánea SQLite consistente y verificar los a
 
 MauricioART aprobó el ADR 0002. La aceptación cubre el enfoque de custodia, separación de artefactos y recuperación. El binding de producto, el contrato de archivos y los resultados de la aplicación Flutter precisan verificación por separado.
 
-**Prototipo.** La rama local `ci/quetzia-001-b-verification` (`da9e4ad`) contiene el ensayo independiente, con PyNaCl 1.6.2 como binding de prueba a libsodium. Las identidades son vectores sintéticos públicos del ensayo. El resultado acredita el uso de las operaciones de la biblioteca y la lectura de los artefactos de prueba. La habilitación de un formato de producto y de su binding de Dart sigue pendiente.
+**Prototipo.** La rama de prueba `ci/quetzia-001-b-verification` (`da9e4ad`) contiene el ensayo independiente, con PyNaCl 1.6.2 como binding de prueba a libsodium. Las identidades son vectores sintéticos públicos del ensayo. El resultado acredita el uso de las operaciones de la biblioteca y la lectura de los artefactos de prueba. La habilitación de un formato de producto y de su binding de Dart sigue pendiente.
 
 | Caso | Resultado en Windows 11 x64, build 26300 | Límite |
 |---|---|---|
@@ -77,7 +77,40 @@ python portable.py prepare windows fixtures
 python portable.py verify windows fixtures --origins windows
 ```
 
-### Bloqueos de entorno
+### GitHub Actions y comprobación cruzada en Windows
 
-- **Windows 11 x64.** Se confirmó que la identidad de ejecución carece de privilegios administrativos incluso fuera del sandbox. MauricioART debe habilitar una segunda cuenta de prueba con una sesión separada para comprobar separación real del SO. Los perfiles de aplicación deben verificarse cuando exista el adaptador de Quetzia.
-- **macOS 15 arm64 y Ubuntu 24.04 x64.** La prueba específica de B está preparada en la rama de verificación. La publicación de la rama y su ejecución en runners están pendientes de autorización. La autorización anterior para la rama de la tarjeta A cubría las pruebas de A.
+La primera [ejecución](https://github.com/MauricioART/quetzia/actions/runs/52215219271), revisión `da9e4ad`, generó `portable-ubuntu` en Ubuntu 24.04.5 LTS x86_64 con PyNaCl 1.6.2 y SQLite 3.45.1. El job acreditó lectura del propietario en Secret Service y denegación de lectura con otra cuenta Unix. Windows descargó el artefacto de esa ejecución, ID `18018436247` y digest `sha256:fafd6c12fae8ee9e6dc8c216566448f173f82935eed720c612e18e8684c23475`, y pasó intercambio y restauración. [Job de Ubuntu](https://github.com/MauricioART/quetzia/actions/runs/52215219271/job/161468154146)
+
+El productor macOS 15.8.3 arm64, compilación 24H241, cargó el wheel universal2 de PyNaCl 1.6.2 y generó una instantánea con SQLite 3.55.0. La cuenta propietaria leyó el valor de prueba en un llavero desechable. La lectura desde otra cuenta Unix fue denegada. Windows descargó `portable-macos` (ID `18017393610`, digest `sha256:9e4b680b70890e1470ecf7ff38b2d057f33c6a2d11e47d27e011a1e4b4580d10`) y pasó ambas verificaciones. Ubuntu también pasó el intercambio y la restauración de los artefactos macOS. [Productor de macOS](https://github.com/MauricioART/quetzia/actions/runs/52215219271/job/161468154776) · [Consumidor de Ubuntu](https://github.com/MauricioART/quetzia/actions/runs/52215219271/job/161470308115)
+
+La [segunda ejecución](https://github.com/MauricioART/quetzia/actions/runs/52215718746), revisión `e06fff7`, verifica primero Windows → Ubuntu y Ubuntu → Ubuntu. Su job `ubuntu-baseline` pasó ambas rutas y repitió la separación de cuentas de Secret Service. Esta topología agrupa las comprobaciones de macOS en un solo job. [Job Ubuntu baseline](https://github.com/MauricioART/quetzia/actions/runs/52215718746/job/161469731809)
+
+El reintento selectivo del consumidor macOS reutilizó los dos artefactos de la primera ejecución. En macOS 15.8.3 arm64 (24H241), pasó la lectura de los archivos de Windows, Ubuntu y macOS. El [segundo intento de la primera ejecución](https://github.com/MauricioART/quetzia/actions/runs/52215219271/attempts/2) terminó con `success`. [Consumidor de macOS](https://github.com/MauricioART/quetzia/actions/runs/52215219271/job/161476489611)
+
+| Origen → destino | Intercambio y restauración del prototipo |
+|---|---|
+| Windows → Windows | Correctos en el host local. |
+| Windows → Ubuntu | Correctos en `ubuntu-baseline`. |
+| Ubuntu → Windows | Correctos en Windows con el artefacto real de Ubuntu. |
+| Ubuntu → Ubuntu | Correctos en `ubuntu-baseline`. |
+| macOS → Windows | Correctos en Windows con el artefacto real de macOS. |
+| macOS → Ubuntu | Correctos en el consumidor de Ubuntu con el artefacto real de macOS. |
+| Windows → macOS | Correctos en el consumidor de macOS con los archivos de Windows versionados con el ensayo. |
+| Ubuntu → macOS | Correctos en el consumidor de macOS con el artefacto real de Ubuntu. |
+| macOS → macOS | Correctos en el consumidor de macOS con el artefacto del productor macOS. |
+
+Verificación cruzada en Windows, desde el directorio del prototipo y con PyNaCl 1.6.2 instalado:
+
+```text
+gh run download 52215219271 -R MauricioART/quetzia --name portable-ubuntu --dir fixtures-ci
+gh run download 52215219271 -R MauricioART/quetzia --name portable-macos --dir fixtures-ci
+python portable.py verify windows fixtures-ci --origins ubuntu macos
+```
+
+Las nueve rutas pasaron con identidades sintéticas de prueba. Incluyen controles de destinatario, alteración, emisor, caducidad, revocación simulada y deduplicación. La restauración comprobó historial y borradores, encargos abiertos por revalidar, proveedor sin autorización, entradas inválidas y terminación de un proceso a ambos lados del cambio de referencia activa.
+
+### Bloqueos de entorno y alcance
+
+- **Windows 11 x64.** La identidad de ejecución carece de privilegios administrativos incluso fuera del sandbox. MauricioART debe habilitar una segunda cuenta de prueba con sesión separada para comprobar aislamiento entre cuentas del SO.
+- **Cola de macOS, resuelta.** GitHub canceló el primer consumidor y el job agrupado tras unos 15 minutos en cola, sin runner ni pasos ejecutados. En la segunda ejecución, el job dependiente de Ubuntu falló al intentar descargar un artefacto de macOS que no se había generado. El consumidor de la primera ejecución se reintentó por separado con `gh run rerun 52215219271 --job 161470308182`. Recibió un runner tras unos 10 minutos y completó sus tres rutas. [Consumidor original](https://github.com/MauricioART/quetzia/actions/runs/52215219271/job/161470308182) · [Job agrupado](https://github.com/MauricioART/quetzia/actions/runs/52215718746/job/161469867490) · [Descarga dependiente](https://github.com/MauricioART/quetzia/actions/runs/52215718746/job/161475833268) · [Reintento](https://github.com/MauricioART/quetzia/actions/runs/52215219271/job/161476489611)
+- **Producto.** El ensayo usó los servicios nativos directamente y PyNaCl para intercambio y restauración. La separación entre cuentas del SO y el intercambio con identidades sintéticas se ejercieron por separado. Quedan pendientes el aislamiento entre perfiles dentro de Quetzia, el binding Dart y empaquetado Flutter, y la validación del formato y la recuperación en el producto.
