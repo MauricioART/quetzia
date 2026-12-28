@@ -1,6 +1,6 @@
 # Plan de implementación · QUETZIA-003-A
 
-**Estado** Borrador para revisión.
+**Estado** Aprobado por el solicitante en la sesión de trabajo (ff540a7).
 
 **Rama** `feat/quetzia-003-a-esquema-base` · **Base** `56b6b66`
 
@@ -11,7 +11,7 @@
 | Aspecto | Propuesta para revisión |
 | --- | --- |
 | Adaptador | Paquete Dart para VM en `packages/quetzia_storage`. Usa los tipos de `quetzia_contracts` y el núcleo solo cuando necesite una regla de dominio existente. |
-| Base local | SQLite en disco, una base por perfil y biblioteca. Drift 2.36.0 y `sqlite3` 3.9.4 son candidatos respaldados por la prueba de viabilidad. La incorporación y las versiones del paquete requieren revisión. |
+| Base local | SQLite en disco, una base por perfil y biblioteca. Drift 2.36.0 y `sqlite3` 3.9.4 son candidatos respaldados por la prueba de viabilidad. El solicitante autorizó ambas versiones. |
 | Integridad | Crear la versión inicial en una transacción. Declarar columnas, claves, FKs e índices desde el diccionario aprobado. Habilitar FKs en cada conexión y verificar el catálogo real. |
 | Concurrencia | WAL y `synchronous=FULL` en el adaptador nativo. Un propietario de escritura por biblioteca. Las solicitudes concurrentes pasan por el escritor. La contención externa tiene espera acotada y resultado recuperable. |
 | Verificación | Pruebas Dart sobre archivos temporales y datos sintéticos en VM. Regresión de ambos paquetes existentes, incluida la paridad VM/Chrome. Registrar la evidencia por entorno ejecutado. |
@@ -38,10 +38,10 @@ El [modelo de datos](data-model.md) define ocho tablas y una caché en memoria. 
 
 ## Revisión constitucional
 
-- **I. Trazabilidad.** La especificación vincula la tarjeta y la evidencia de su dependencia. La referencia normativa del diccionario está pendiente de confirmación.
+- **I. Trazabilidad.** La especificación vincula la tarjeta y la evidencia de su dependencia. Se autorizaron las referencias locales.
 - **II. Límites.** Los repositorios nativos se mantienen en el adaptador. El núcleo y los contratos conservan su ejecución independiente.
 - **III. Integridad.** Se verifican relaciones, procedencia y conservación de estados durables ante descarte de la caché y reapertura.
 - **IV. Privacidad.** Pruebas con archivos temporales y registros sintéticos por biblioteca. La recuperación tras fallo de migración se verifica en C.
 - **V. Evidencia.** Pruebas de integridad y concurrencia en SQLite real, regresión de paridad y registro de los resultados observados.
 
-La aprobación de la especificación y el plan está pendiente. El resultado de las pruebas de QUETZIA-001/002 respalda los candidatos y la línea base de trabajo.
+El solicitante aprobó el plan y sus dependencias. El resultado de las pruebas de QUETZIA-001/002 respalda los candidatos y la línea base de trabajo.

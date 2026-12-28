@@ -1,6 +1,6 @@
 # Guía de verificación propuesta · QUETZIA-003-A
 
-Estas pruebas se ejecutarán al implementar el [adaptador](contracts/local-storage.md). Requieren archivos SQLite reales en un directorio temporal nuevo, reloj fijo y datos sintéticos. Registrar sistema, SDK, versión del motor, revisión Git, comando y resultado de cada ejecución.
+La [evidencia](evidence.md) registra los resultados de las pruebas del [adaptador](contracts/local-storage.md). Requieren archivos SQLite reales en un directorio temporal nuevo, reloj fijo y datos sintéticos. Registrar sistema, SDK, versión del motor, revisión Git, comando y resultado de cada ejecución.
 
 ## Recuperar la sesión · US2 / SC-002
 
@@ -25,4 +25,4 @@ Estas pruebas se ejecutarán al implementar el [adaptador](contracts/local-stora
 
 ## Ejecución y regresión · SC-004
 
-Desde la raíz ejecutar `python scripts/validate.py`. Cuando exista el manifiesto del adaptador, ejecutar en su directorio `dart pub get`, `dart format --output=none --set-exit-if-changed .`, `dart analyze --fatal-infos` y `dart test -p vm`. Para el núcleo, repetir la [guía de paridad](../002-nucleo-dart/paridad-dependencias/quickstart.md) y contrastar el árbol de producción con QUETZIA-002.
+Desde la raíz ejecutar `python scripts/validate.py`. En packages/quetzia_storage ejecutar `dart pub get`, `dart format --output=none --set-exit-if-changed .`, `dart analyze --fatal-infos` y `dart test -p vm`. Para el núcleo, repetir la [guía de paridad](../002-nucleo-dart/paridad-dependencias/quickstart.md) y contrastar el árbol de producción con QUETZIA-002.

@@ -2,7 +2,7 @@
 
 **Rama** `feat/quetzia-003-a-esquema-base` · **Base** `56b6b66` · **Fecha** 2026-12-28 UTC
 
-**Estado** Borrador para revisión.
+**Estado** Aprobado por el solicitante en la sesión de trabajo (ff540a7).
 
 **Origen** [Issue #3, tarjeta A](https://github.com/MauricioART/quetzia/issues/3) · [Coordinación con MauricioART](https://github.com/MauricioART/quetzia/issues/3#issuecomment-8143186694)
 
@@ -61,4 +61,4 @@ La tarjeta B cubre la migración histórica de versiones e identificadores de se
 
 [QUETZIA-002](https://github.com/MauricioART/quetzia/issues/2) está cerrada como completada. Sus tarjetas se integraron mediante [#61](https://github.com/MauricioART/quetzia/pull/61) y [#62](https://github.com/MauricioART/quetzia/pull/62). La [evidencia de paridad](../002-nucleo-dart/paridad-dependencias/evidence.md) corresponde al árbol integrado.
 
-MauricioART debe confirmar la referencia autorizada de Almacenamiento y QZ-12 y revisar el alcance del esquema inicial, la especificación y el plan. Los escenarios del borrador concretan el criterio del issue para esa revisión.
+El solicitante autorizó las referencias locales de Almacenamiento y QZ-12 y las dependencias propuestas.
