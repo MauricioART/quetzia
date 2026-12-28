@@ -1,6 +1,6 @@
 # QUETZIA-003-B · Migración de versiones de política
 
-**Estado** Diseño propuesto para aprobación del solicitante.
+**Estado** Aprobado por el solicitante en la sesión de trabajo, diseño 37190cb.
 **Rama** `feat/quetzia-003-b-politicas` · **Base** `main 4ca8e7f`.
 **Origen** [Issue #3](https://github.com/MauricioART/quetzia/issues/3) · [Coordinación](https://github.com/MauricioART/quetzia/issues/3#issuecomment-8154594062).
 

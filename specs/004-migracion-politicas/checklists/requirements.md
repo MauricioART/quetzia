@@ -7,4 +7,4 @@
 - [x] Correspondencias por revisión exacta, sin deducir versiones ausentes.
 - [x] Copia previa incluida en B y recuperación avanzada delimitada con C.
 - [x] Modelo, contrato y pruebas previstos documentados sin publicar textos de referencia privados.
-- [ ] Solicitante aprueba la especificación y el plan de B, incluida la adaptación de metadatos del propietario.
+- [x] Solicitante aprueba la especificación y el plan de B, incluida la adaptación de metadatos del propietario.

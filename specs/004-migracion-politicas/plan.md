@@ -1,6 +1,6 @@
 # Plan técnico · QUETZIA-003-B
 
-**Estado** Propuesto para aprobación humana según la constitución.
+**Estado** Aprobado por el solicitante en la sesión de trabajo, diseño 37190cb.
 [Especificación](spec.md) · [Modelo](data-model.md) · [Contrato](contracts/policy-migration.md) · [Pruebas](quickstart.md).
 
 ## Arquitectura
@@ -36,4 +36,4 @@ Después de aprobar este diseño, generar tasks.md con las pruebas en rojo, revi
 
 ## Control constitucional
 
-Se preserva identidad, procedencia, historial y compatibilidad del esquema publicado. La copia previa y la transacción protegen los datos durante la evolución. Las nuevas relaciones tienen FKs y estados comprobables. No se introduce dependencia externa nueva. La aprobación humana de esta especificación y plan sigue pendiente. Los resultados del análisis de código respaldan el diseño, las pruebas funcionales de B se ejecutarán en implementación.
+Se preserva identidad, procedencia, historial y compatibilidad del esquema publicado. La copia previa y la transacción protegen los datos durante la evolución. Las nuevas relaciones tienen FKs y estados comprobables. No se introduce dependencia externa nueva. La aprobación humana fue otorgada en la sesión. Los resultados del análisis de código respaldan el diseño, las pruebas funcionales de B se ejecutarán en implementación.

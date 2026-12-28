@@ -8,7 +8,7 @@ PolicyMetadata contiene policyId, revisionId, kind, selectorVersion opcional, pa
 
 Adaptar un lote valida tamaño y tipos antes de iniciar. Propuesta inicial de límites de 1000 revisiones por lote y 1 MiB por payload. Cada revisión se guarda con una resolución en la misma transacción, o se revierte el lote completo. Las pruebas verifican ambos límites. La lista de correspondencias autorizadas pertenece al adaptador y no puede suministrarla un consumidor de producto.
 
-El tamaño del payload se mide en bytes UTF-8 tras serializarlo. Validar JSON sin números no finitos ni claves duplicadas en la frontera que decodifica datos. Comparar payloads como objetos JSON con claves ordenadas de forma canónica para que el orden de claves no cambie el resultado de un reintento. La repetición devuelve la resolución guardada. Completar posteriormente una correspondencia pendiente requiere otra migración autorizada con registro de procedencia.
+El tamaño del payload se mide en bytes UTF-8 tras serializarlo. La API de B recibe mapas tipados con claves únicas y rechaza valores no JSON y números no finitos. El decodificador de una futura importación debe rechazar claves duplicadas antes de construir esos mapas. Comparar payloads como objetos JSON con claves ordenadas de forma canónica para que el orden de claves no cambie el resultado de un reintento. La repetición devuelve la resolución guardada. Completar posteriormente una correspondencia pendiente requiere otra migración autorizada con registro de procedencia.
 
 ## Consulta por revisión
 
