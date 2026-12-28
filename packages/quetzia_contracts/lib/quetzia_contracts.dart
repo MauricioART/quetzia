@@ -127,3 +127,78 @@ final class Page<T> {
   final String? nextCursor;
   final bool truncated;
 }
+
+enum QueryView { current, historical }
+
+/// Scope and reference time shared by read operations.
+///
+/// A historical performance request carries its checkpoint separately.
+final class QueryContext<Context extends Object> {
+  QueryContext({
+    required this.libraryId,
+    this.learnerId,
+    required this.context,
+    required DateTime asOf,
+    required this.view,
+  }) : asOf = asOf.toUtc();
+
+  final LibraryId libraryId;
+  final LearnerId? learnerId;
+  final Context context;
+  final DateTime asOf;
+  final QueryView view;
+}
+
+final class ReadSnapshot<T> {
+  ReadSnapshot({
+    required this.value,
+    Iterable<RevisionRef<Object>> sourceRevisions = const [],
+    Iterable<String> reasons = const [],
+  }) : sourceRevisions = List.unmodifiable(sourceRevisions),
+       reasons = List.unmodifiable(reasons);
+
+  final T value;
+  final List<RevisionRef<Object>> sourceRevisions;
+  final List<String> reasons;
+}
+
+/// Metadata common to durable creations and updates.
+sealed class CommandMeta {
+  const CommandMeta({
+    required this.libraryId,
+    required this.actorId,
+    required this.operationId,
+  });
+
+  final LibraryId libraryId;
+  final ActorId actorId;
+  final OperationId operationId;
+
+  RevisionId? get expectedRevision;
+
+  ({LibraryId libraryId, ActorId actorId, OperationId operationId}) get key =>
+      (libraryId: libraryId, actorId: actorId, operationId: operationId);
+}
+
+final class CreateCommandMeta extends CommandMeta {
+  const CreateCommandMeta({
+    required super.libraryId,
+    required super.actorId,
+    required super.operationId,
+  });
+
+  @override
+  RevisionId? get expectedRevision => null;
+}
+
+final class UpdateCommandMeta extends CommandMeta {
+  const UpdateCommandMeta({
+    required super.libraryId,
+    required super.actorId,
+    required super.operationId,
+    required this.expectedRevision,
+  });
+
+  @override
+  final RevisionId expectedRevision;
+}

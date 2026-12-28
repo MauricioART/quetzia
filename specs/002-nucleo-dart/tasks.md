@@ -21,13 +21,13 @@
 
 ## Fase 3 · Lecturas y comandos
 
-- [ ] T008 [US2] Escribir primero `packages/quetzia_core/test/ports_test.dart` con dobles de lectura y comando. Cubrir vista actual e histórica, alcance opcional, revisión de origen, creación, actualización y presentación de los dos códigos de conflicto. FR-003, FR-004.
-- [ ] T009 [US2] Implementar en `packages/quetzia_contracts/lib/quetzia_contracts.dart` la consulta y la vista de [data-model.md](data-model.md), `QueryContext.libraryId`, `QueryContext.learnerId`, `QueryContext.context`, `QueryContext.asOf`, `QueryContext.view`, `ReadSnapshot.sourceRevisions` y `ReadSnapshot.reasons`. Declarar el puerto de lectura en `packages/quetzia_core/lib/quetzia_core.dart` y comprobar que la consulta histórica de desempeño puede transportar su punto de registro en la solicitud tipada. FR-003.
-- [ ] T010 [US2] Implementar en `packages/quetzia_contracts/lib/quetzia_contracts.dart` los metadatos de [data-model.md](data-model.md), `CommandMeta.libraryId`, `CommandMeta.actorId`, `CommandMeta.operationId` y `CommandMeta.expectedRevision`. Declarar en `packages/quetzia_core/lib/quetzia_core.dart` el puerto durable distinto del de lectura. Completar las comprobaciones de creación, actualización y códigos de conflicto con `ports_test.dart`. FR-004.
+- [x] T008 [US2] Escribir primero `packages/quetzia_core/test/ports_test.dart` con dobles de lectura y comando. Cubrir vista actual e histórica, alcance opcional, revisión de origen, creación, actualización y presentación de los dos códigos de conflicto. FR-003, FR-004.
+- [x] T009 [US2] Implementar en `packages/quetzia_contracts/lib/quetzia_contracts.dart` la consulta y la vista de [data-model.md](data-model.md), `QueryContext.libraryId`, `QueryContext.learnerId`, `QueryContext.context`, `QueryContext.asOf`, `QueryContext.view`, `ReadSnapshot.sourceRevisions` y `ReadSnapshot.reasons`. Declarar el puerto de lectura en `packages/quetzia_core/lib/quetzia_core.dart` y comprobar que la consulta histórica de desempeño puede transportar su punto de registro en la solicitud tipada. FR-003.
+- [x] T010 [US2] Implementar en `packages/quetzia_contracts/lib/quetzia_contracts.dart` los metadatos de [data-model.md](data-model.md), `CommandMeta.libraryId`, `CommandMeta.actorId`, `CommandMeta.operationId` y `CommandMeta.expectedRevision`. Declarar en `packages/quetzia_core/lib/quetzia_core.dart` el puerto durable distinto del de lectura. Completar las comprobaciones de creación, actualización y códigos de conflicto con `ports_test.dart`. FR-004.
 
 ## Fase 4 · Verificación y entrega de A
 
-- [ ] T011 Verificar manifiestos e imports/exports de producción de ambos paquetes. Revisar los contratos con `contract-first` y el diff Dart con `flutter-dart-code-review`. FR-001, SC-002.
+- [x] T011 Verificar manifiestos e imports/exports de producción de ambos paquetes. Revisar los contratos con `contract-first` y el diff Dart con `flutter-dart-code-review`. FR-001, SC-002.
 - [ ] T012 Ejecutar formato, análisis, pruebas VM y Chrome y `python scripts/validate.py`. Registrar SDK, revisión, entorno, resultados y limitaciones en la evidencia de A. FR-005, FR-006, SC-003, SC-004.
 - [ ] T013 Revisar el diff y confirmar en GitHub el estado, responsable y dependencia antes de preparar la entrega. Mantener QUETZIA-002 abierto para la paridad integrada y el árbol de dependencias de B.
 

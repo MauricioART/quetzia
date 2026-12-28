@@ -143,8 +143,8 @@ void main() {
 
       final created = await creator.execute('create entry', creation);
       final updated = await updater.execute('edit entry', update);
-    expect(created, same(creator.result));
-    expect(updated, same(updater.result));
+      expect(created, same(creator.result));
+      expect(updated, same(updater.result));
       expect(creator.calls.single, ('create entry', creation));
       expect(updater.calls.single, ('edit entry', update));
       expect(creation.expectedRevision, isNull);

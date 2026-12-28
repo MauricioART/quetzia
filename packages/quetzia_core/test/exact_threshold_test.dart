@@ -6,6 +6,7 @@ void main() {
   final threshold = BigInt.from(800000);
 
   test('compares below, at and above the inclusive threshold', () {
+    expect(ExactThreshold.scale, 1000000);
     final denominator = BigInt.from(3);
     final boundary = threshold * denominator;
 
