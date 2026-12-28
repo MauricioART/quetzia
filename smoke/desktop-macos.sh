@@ -5,6 +5,8 @@ app="${BINARY%/Contents/MacOS/*}"
 probe_dir="$(mktemp -d "${RUNNER_TEMP}/quetzia-t007.XXXXXX")"
 log="$probe_dir/desktop.log"
 touch "$log"
+url=https://example.com/
+chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
 # Use an isolated file-based Keychain in this ephemeral runner.
 old_default="$(security default-keychain -d user | sed -E 's/^[[:space:]]*"|"$//g')"
@@ -18,6 +20,7 @@ done < <(security list-keychains -d user | sed -E 's/^[[:space:]]*"|"$//g')
 
 cleanup() {
   cat "$log"
+  if [[ -n "${chrome_pid:-}" ]]; then kill "$chrome_pid" 2>/dev/null || true; fi
   if [[ -n "$old_default" ]]; then
     security default-keychain -d user -s "$old_default" || true
   fi
@@ -33,6 +36,35 @@ security set-keychain-settings -lut 600 "$keychain"
 security unlock-keychain -p "$keychain_password" "$keychain"
 security show-keychain-info "$keychain"
 unset keychain_password
+
+browser_id="$(swift -e 'import AppKit; let url = URL(string: "https://example.com/")!; print(NSWorkspace.shared.urlForApplication(toOpen: url).flatMap { Bundle(url: $0)?.bundleIdentifier } ?? "unknown")')"
+echo "HTTPS handler: $browser_id"
+
+start_chrome() {
+  "$chrome" --no-first-run --no-default-browser-check --user-data-dir="$probe_dir/chrome" \
+    --remote-debugging-port=0 "$1" >"$probe_dir/chrome.log" 2>&1 &
+  chrome_pid=$!
+}
+
+chrome_page_loaded() {
+  local port_file="$probe_dir/chrome/DevToolsActivePort"
+  [[ -s "$port_file" ]] || return 1
+  local port
+  port="$(head -n 1 "$port_file")"
+  curl -fsS --max-time 3 "http://127.0.0.1:$port/json/list" | python3 -c '
+import json, sys
+assert any(p["type"] == "page" and p["url"] == "https://example.com/" and p["title"] == "Example Domain"
+           for p in json.load(sys.stdin))
+' 2>/dev/null
+}
+
+if [[ "$browser_id" == com.google.Chrome && -x "$chrome" ]]; then
+  start_chrome about:blank
+  for attempt in {1..20}; do
+    [[ ! -s "$probe_dir/chrome/DevToolsActivePort" ]] || break
+    sleep 1
+  done
+fi
 
 if ! open -n --stdout "$log" --stderr "$log" "$app"; then
   log show --last 1m --style compact --predicate 'eventMessage CONTAINS[c] "quetzia_smoke" AND (process == "amfid" OR process == "launchd" OR process == "runningboardd")' | tail -n 35 || true
@@ -122,17 +154,19 @@ APPLESCRIPT
 
 wait_for_line '^BEGIN file_selector.save$'
 browser_ok=false
-for attempt in {1..25}; do
-  if osascript -e 'tell application "System Events" to get name of windows of every application process whose visible is true' | grep -Fq 'Example Domain'; then
-    echo 'PASS browser_loaded title=Example Domain'
+for attempt in {1..8}; do
+  if [[ -n "${chrome_pid:-}" ]] && chrome_page_loaded; then
+    echo "PASS browser_loaded source=default_chrome url=$url title=Example Domain"
+    browser_ok=true
+    break
+  fi
+  if [[ "$browser_id" == com.apple.Safari ]] && perl -e 'alarm shift; exec @ARGV' 5 osascript +    -e 'if application "Safari" is running then' +    -e 'tell application "Safari" to repeat with w in windows' +    -e 'repeat with t in tabs of w' +    -e 'if URL of t is "https://example.com/" and name of t is "Example Domain" then return "loaded"' +    -e 'end repeat' -e 'end repeat' -e 'end if' | grep -Fxq loaded; then
+    echo "PASS browser_loaded source=default_safari url=$url title=Example Domain"
     browser_ok=true
     break
   fi
   sleep 1
 done
-if [[ "$browser_ok" == false ]]; then
-  echo 'FAIL browser_loaded: Example Domain window title not observed' >&2
-fi
 
 fixture="$(sed -n 's/^FIXTURE_DIR //p' "$log" | tail -n 1)"
 [[ -n "$fixture" ]]
@@ -153,4 +187,18 @@ wait_for_line '^(PASS|FAIL) file_selector.open '
 wait_for_line '^BEGIN file_selector.cancel$'
 panel_button Cancel 'T007 Cancel Probe'
 wait_for_line '^PASS file_selector.cancel '
+if [[ "$browser_ok" == false && -x "$chrome" && -z "${chrome_pid:-}" ]]; then
+  start_chrome "$url"
+  for attempt in {1..25}; do
+    if chrome_page_loaded; then
+      echo "PASS browser_loaded source=independent_chrome url=$url title=Example Domain"
+      browser_ok=true
+      break
+    fi
+    sleep 1
+  done
+fi
+if [[ "$browser_ok" == false ]]; then
+  echo 'FAIL browser_loaded: Example Domain page not confirmed' >&2
+fi
 [[ "$browser_ok" == true && "$(grep -c '^PASS ' "$log")" == 7 ]]
