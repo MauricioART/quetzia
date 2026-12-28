@@ -2,7 +2,7 @@
 
 **Rama** `feat/nexo-001-a-viabilidad`
 **Fecha** 2026-12-27
-**Estado** Borrador para revisión del responsable
+**Estado** Inventario de la tarjeta A aprobado por MauricioART
 **Origen** [QUETZIA-001, tarjeta A](https://github.com/MauricioART/quetzia/issues/1)
 
 ## Escenarios y pruebas
@@ -40,4 +40,5 @@ Como responsable del producto, quiero decidir con evidencia si la suscripción e
 
 - El issue confirma que QUETZIA-001 carece de dependencias previas. El inventario prepara decisiones de SDK para QUETZIA-002 y pruebas de plataforma para QUETZIA-006.
 - El usuario confirmó la matriz de Windows 11 x64, macOS 15 arm64 y Ubuntu 24.04 LTS x64 el 27 de diciembre de 2026.
+- MauricioART aprobó como referencia la sección «Reglas operativas» de la guía interna «Guía de integración e implementación», versión 1.0 del 10 de diciembre de 2026. Las versiones verificadas siguen siendo candidatas para la configuración de producto.
 - La matriz de credenciales e intercambio portable y la decisión por sistema pertenecen a QUETZIA-001-B.
