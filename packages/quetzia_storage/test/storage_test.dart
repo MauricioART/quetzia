@@ -146,8 +146,10 @@ void main() {
   test('US1 catalog and integrity', () async {
     print('SQLite ${sqlite3.version}');
     expect(
-      db.select("select name from sqlite_schema where type='table'"),
-      hasLength(10),
+      db.select(
+        "select name from sqlite_schema where type='table' and name not like 'sqlite_%'",
+      ),
+      hasLength(12),
     );
     expect(db.select('pragma journal_mode').single.values.single, 'wal');
     expect(db.select('pragma integrity_check').single.values.single, 'ok');
@@ -184,7 +186,7 @@ void main() {
       db
           .select('select version from schema_migration ORDER BY version')
           .map((r) => r['version']),
-      [1, 2],
+      [1, 2, 3],
     );
   });
   test('US1 separate libraries and missing file', () async {

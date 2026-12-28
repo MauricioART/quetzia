@@ -11,6 +11,11 @@ import 'package:test/test.dart';
 
 import 'fixtures/v1_checksum.dart';
 
+import 'package:quetzia_storage/src/policy_writer.dart';
+import 'package:quetzia_storage/src/policy_metadata.dart' show PolicyRegistry;
+
+import 'policy_metadata_test.dart' as policies;
+
 import 'package:quetzia_storage/src/migrations.dart';
 
 import 'storage_test.dart' as fixture;
@@ -70,8 +75,52 @@ void main() {
     dir = Directory.systemTemp.createTempSync('quetzia-migration');
     addTearDown(() => dir.deleteSync(recursive: true));
   });
+  test('v2 policies survive v3 and no history is fabricated', () async {
+    final db = legacy(dir);
+    applyPolicySchema(db, fixture.FixedClock().nowUtc());
+    expect(db.userVersion, 2);
+    adaptPolicies(
+      db,
+      [policies.metadata(200), policies.metadata(201, selector: '2.0')],
+      fixture.FixedClock().nowUtc,
+      registry: PolicyRegistry.production,
+    );
+    final before = rows(db);
+    db.close();
+    for (var i = 0; i < 2; i++) {
+      final store = fixture.value(await open(dir));
+      addTearDown(store.close);
+      if (i == 0) {
+        final copy = sqlite3.open(
+          p.join(dir.path, store.migrationBackup!),
+          mode: OpenMode.readOnly,
+        );
+        try {
+          expect(copy.userVersion, 2);
+          expect(rows(copy), before);
+        } finally {
+          copy.close();
+        }
+      } else {
+        expect(store.migrationBackup, isNull);
+      }
+      await store.close();
+      final current = sqlite3.open(p.join(dir.path, 'library.db'));
+      try {
+        expect(current.userVersion, 3);
+        final after = rows(current);
+        for (final name in before.keys.where((n) => n != 'schema_migration')) {
+          expect(after[name], before[name], reason: name);
+        }
+        expect(after['command_result'], isEmpty);
+        expect(after['outbox'], isEmpty);
+      } finally {
+        current.close();
+      }
+    }
+  });
   test(
-    'US1 actual A file migrates to v2 preserving every row and reopens',
+    'US1 actual A file migrates to v3 preserving every row and reopens',
     () async {
       final db = legacy(dir);
       final before = rows(db);
@@ -80,7 +129,7 @@ void main() {
       addTearDown(store.close);
       final migrated = sqlite3.open(p.join(dir.path, 'library.db'));
       addTearDown(migrated.close);
-      expect(migrated.userVersion, 2);
+      expect(migrated.userVersion, 3);
       final after = rows(migrated);
       for (final name in before.keys.where((n) => n != 'schema_migration'))
         expect(after[name], before[name], reason: name);
@@ -88,7 +137,7 @@ void main() {
         after['schema_migration']!.first,
         before['schema_migration']!.single,
       );
-      expect(after['schema_migration'], hasLength(2));
+      expect(after['schema_migration'], hasLength(3));
       expect(after['me_policy_revision'], isEmpty);
       expect(after['me_selector_resolution'], isEmpty);
       await store.close();

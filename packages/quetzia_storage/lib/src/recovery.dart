@@ -53,6 +53,7 @@ enum OpeningPoint {
   copied,
   verified,
   schemaApplied,
+  commandsApplied,
   commitReturned,
   committed,
   readerReady,

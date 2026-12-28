@@ -10,7 +10,8 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'recovery.dart';
 import 'schema_v1.dart' as v1;
-import 'schema_v2.dart';
+import 'schema_v2.dart' show policySchema;
+import 'schema_v3.dart';
 
 String scriptChecksum(String text) =>
     sha256.convert(utf8.encode(text)).toString();
@@ -52,7 +53,8 @@ void validateSchema(Database db) {
   final expected = sqlite3.openInMemory();
   try {
     expected.execute(v1.schema);
-    if (version == 2) expected.execute(policySchema);
+    if (version >= 2) expected.execute(policySchema);
+    if (version >= 3) expected.execute(commandSchema);
     if (jsonEncode(_catalog(db)) != jsonEncode(_catalog(expected)))
       throw StateError('catalog');
   } finally {
@@ -61,7 +63,11 @@ void validateSchema(Database db) {
   final entries = db.select(
     'SELECT version,checksum FROM schema_migration ORDER BY version',
   );
-  final checksums = [scriptChecksum(v1.schema), scriptChecksum(policySchema)];
+  final checksums = [
+    scriptChecksum(v1.schema),
+    scriptChecksum(policySchema),
+    scriptChecksum(commandSchema),
+  ];
   if (entries.length != version) throw StateError('history');
   for (var i = 0; i < version; i++) {
     if (entries[i]['version'] != i + 1 ||
@@ -83,6 +89,21 @@ void applyPolicySchema(Database db, DateTime now) {
   checkpoint(OpeningPoint.schemaApplied);
   db.execute('INSERT INTO schema_migration VALUES(2,?,?,?)', [
     scriptChecksum(policySchema),
+    utcStamp(now),
+    storageAppVersion,
+  ]);
+  db.userVersion = 2;
+  validateSchema(db);
+}
+
+/// All pending steps share the caller's transaction and verified backup.
+void applyPendingSchemas(Database db, DateTime now) {
+  if (db.userVersion == 1) applyPolicySchema(db, now);
+  if (db.userVersion != 2) throw StateError('unexpected source');
+  db.execute(commandSchema);
+  checkpoint(OpeningPoint.commandsApplied);
+  db.execute('INSERT INTO schema_migration VALUES(3,?,?,?)', [
+    scriptChecksum(commandSchema),
     utcStamp(now),
     storageAppVersion,
   ]);
@@ -108,7 +129,7 @@ final class MigrationBackup {
   bool verified = false;
   Future<void> create(Database writer, String path) async {
     final root = Directory(p.dirname(path));
-    final staging = root.createTempSync('pre-v2-');
+    final staging = root.createTempSync('pre-v3-');
     final target = p.join(staging.path, 'library.db');
     reference = p.relative(target, from: root.path);
     checkpoint(OpeningPoint.reserved);
@@ -126,7 +147,8 @@ final class MigrationBackup {
     final copy = sqlite3.open(target, mode: OpenMode.readOnly);
     try {
       validateSchema(copy);
-      if (copy.userVersion != 1) throw StateError('backup_version');
+      if (copy.userVersion != writer.userVersion)
+        throw StateError('backup_version');
       final original = writer.select('SELECT * FROM library_scope');
       if (jsonEncode(
             copy
