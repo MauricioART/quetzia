@@ -131,10 +131,10 @@ APPLESCRIPT
 wait_for_line '^BEGIN file_selector.save$'
 grep -Fq "launchUrl=true url=$url" "$log"
 browser_ok=false
-for attempt in {1..12}; do
-  if safari_state="$(perl -e 'alarm shift; exec @ARGV' 7 osascript ../smoke/safari-page.applescript "$url" 2>&1)"; then
+for attempt in {1..5}; do
+  if safari_state="$(perl -e 'alarm shift; exec @ARGV' 10 osascript ../smoke/safari-accessibility.applescript "$url" 2>&1)"; then
     if [[ "$safari_state" == loaded ]]; then
-      echo "PASS browser_loaded source=url_launcher_safari url=$url title=Example Domain"
+      echo "PASS browser_loaded source=url_launcher_safari_accessibility url=$url title=Example Domain"
       browser_ok=true
       break
     fi
@@ -144,6 +144,17 @@ for attempt in {1..12}; do
   fi
   sleep 1
 done
+if [[ "$browser_ok" == false ]]; then
+  if safari_state="$(perl -e 'alarm shift; exec @ARGV' 7 osascript ../smoke/safari-page.applescript "$url" 2>&1)" && [[ "$safari_state" == loaded ]]; then
+    echo "PASS browser_loaded source=url_launcher_safari url=$url title=Example Domain"
+    browser_ok=true
+  else
+    echo "Safari AppleEvent: $safari_state"
+    if screencapture -x "$probe_dir/safari.png"; then
+      swift ../smoke/safari-screen.swift "$probe_dir/safari.png" || true
+    fi
+  fi
+fi
 
 fixture="$(sed -n 's/^FIXTURE_DIR //p' "$log" | tail -n 1)"
 [[ -n "$fixture" ]]
