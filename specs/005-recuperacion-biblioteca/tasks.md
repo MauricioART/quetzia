@@ -22,7 +22,7 @@ El solicitante aprobó [especificación](spec.md) y [plan](plan.md) en 8e9cc88 y
 
 ## Evidencia
 - [X] T009 Ejecutar quickstart.md en Windows, regresión de núcleo, formato, análisis y gobernanza. Documentar resultados y revisión en evidence.md.
-- [ ] T010 Tras autorizar publicación, verificar la matriz de .github/workflows/storage.yml y enlazar resultados de Linux y macOS en evidence.md.
+- [X] T010 Tras autorizar publicación, verificar la matriz de .github/workflows/storage.yml y enlazar resultados de Linux y macOS en evidence.md.
 
 ## Orden y estrategia
 

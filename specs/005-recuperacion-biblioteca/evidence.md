@@ -1,4 +1,4 @@
-# Evidencia de QUETZIA-003-C · Windows
+# Evidencia de QUETZIA-003-C · Windows, Linux y macOS
 
 **Fecha** 2026-12-28 · **Rama local** `feat/quetzia-003-c-recuperacion` · **Base** `88e7ec5` · **Código probado** `7df46e6`
 
@@ -57,4 +57,8 @@ En la raíz se ejecutó `python scripts/validate.py`. Se siguió la [paridad de 
 
 ## Límites
 
-Las salidas de proceso no simulan un corte eléctrico ni una avería de disco. El caso C1 ocurre antes de la copia y se complementa con archivos parciales y verificación fallida. Se simulan la pérdida de confirmación y la necesidad de permisos de escritura en la inspección. No se forzó un fallo físico de la propia instrucción de reversión. No se restauran automáticamente copias. T010 queda pendiente de publicación, CI en Linux y macOS y registro de sus resultados. La revisión humana sigue pendiente.
+Las salidas de proceso no simulan un corte eléctrico ni una avería de disco. El caso C1 ocurre antes de la copia y se complementa con archivos parciales y verificación fallida. Se simulan la pérdida de confirmación y la necesidad de permisos de escritura en la inspección. No se forzó un fallo físico de la propia instrucción de reversión. No se restauran automáticamente copias. La revisión humana sigue pendiente.
+
+## T010 · GitHub Actions
+
+En el [PR #65](https://github.com/MauricioART/quetzia/pull/65), revisión 1b52797 del 28 de diciembre de 2026, pasaron las 65 pruebas en [Ubuntu 24.04 x64](https://github.com/MauricioART/quetzia/actions/runs/52375929079/job/162003813202) y las mismas 65 en [macOS 15 arm64](https://github.com/MauricioART/quetzia/actions/runs/52375929079/job/162003813695). Ambos ejecutaron Dart 3.14.4 y SQLite 3.55.0. Pasaron la resolución con lockfile, formato, análisis y la suite de almacenamiento con bloqueo entre procesos y recuperación. Governance y CodeQL también pasaron.
