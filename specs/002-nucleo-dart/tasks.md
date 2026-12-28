@@ -4,7 +4,7 @@
 
 **Coordinación** [Issue #2, sesión A y responsable MauricioART](https://github.com/MauricioART/quetzia/issues/2#issuecomment-8140429239).
 
-**Estado** Especificación y plan aprobados. Implementación en curso.
+**Estado** Implementación local verificada. [Evidencia](evidence.md). QUETZIA-002-B queda pendiente.
 
 ## Fase 1 · Preparación
 
@@ -28,8 +28,8 @@
 ## Fase 4 · Verificación y entrega de A
 
 - [x] T011 Verificar manifiestos e imports/exports de producción de ambos paquetes. Revisar los contratos con `contract-first` y el diff Dart con `flutter-dart-code-review`. FR-001, SC-002.
-- [ ] T012 Ejecutar formato, análisis, pruebas VM y Chrome y `python scripts/validate.py`. Registrar SDK, revisión, entorno, resultados y limitaciones en la evidencia de A. FR-005, FR-006, SC-003, SC-004.
-- [ ] T013 Revisar el diff y confirmar en GitHub el estado, responsable y dependencia antes de preparar la entrega. Mantener QUETZIA-002 abierto para la paridad integrada y el árbol de dependencias de B.
+- [x] T012 Ejecutar formato, análisis, pruebas VM y Chrome y `python scripts/validate.py`. Registrar SDK, revisión, entorno, resultados y limitaciones en la evidencia de A. FR-005, FR-006, SC-003, SC-004.
+- [x] T013 Revisar el diff y confirmar en GitHub el estado, responsable y dependencia antes de preparar la entrega. Mantener QUETZIA-002 abierto para la paridad integrada y el árbol de dependencias de B.
 
 ## Orden
 
