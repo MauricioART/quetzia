@@ -28,4 +28,12 @@ Se verificaron cuatro archivos Dart sin cambios de formato y el análisis termin
 
 T001 y T009 siguieron la [guía de paridad](../002-nucleo-dart/paridad-dependencias/quickstart.md) con resolución offline y lockfile exigido en el núcleo. Los dos paquetes previos pasaron formato y análisis. El árbol de producción del núcleo sigue limitado a quetzia_contracts. El primer inicio de Chrome falló dentro del entorno restringido. Al repetir `dart --suppress-analytics test -p vm -p chrome -r expanded` con acceso a Chrome pasaron 32 ejecuciones, 16 por plataforma. En la raíz, `python scripts/validate.py` pasó las seis pruebas, la configuración y el flujo temporal de Spec Kit.
 
-El adaptador se verificó en Windows. Queda pendiente comprobar el bloqueo de archivos en macOS y Linux. El proceso de escritorio debe centralizar las aperturas en un mismo isolate. La cola usa operaciones SQLite síncronas en ese isolate. El propietario entrega el ámbito autorizado y conserva el contenido privado referenciado. Los hechos confirmados se preparan en las pruebas. El alcance de A termina en la lectura actual y la escritura versionada de borradores. B y C siguen pendientes en el [issue #3](https://github.com/MauricioART/quetzia/issues/3).
+El adaptador se verificó en Windows y en los runners de Linux y macOS indicados a continuación. El proceso de escritorio debe centralizar las aperturas en un mismo isolate. La cola usa operaciones SQLite síncronas en ese isolate. El propietario entrega el ámbito autorizado y conserva el contenido privado referenciado. Los hechos confirmados se preparan en las pruebas. El alcance de A termina en la lectura actual y la escritura versionada de borradores. B y C siguen pendientes en el [issue #3](https://github.com/MauricioART/quetzia/issues/3).
+
+## Verificación en GitHub Actions
+
+Sobre el commit 49e5e9f, las 11 pruebas de almacenamiento pasaron tanto en Ubuntu 24.04 x64 como en macOS 15 arm64. Ambos runners usaron Dart 3.14.4 y SQLite 3.55.0 y aprobaron resolución con lockfile, formato y análisis. La prueba US3 abrió otro proceso, verificó el rechazo por bloqueo, reabrió la biblioteca y terminó sin cierre normal. El proceso inicial recuperó después la biblioteca con los registros esperados.
+
+[Linux](https://github.com/MauricioART/quetzia/actions/runs/52254978203/job/161594825200) · [macOS](https://github.com/MauricioART/quetzia/actions/runs/52254978203/job/161594825642) · [PR #63](https://github.com/MauricioART/quetzia/pull/63)
+
+La solicitud de revisión a MauricioART se registró en el issue #3. El autor del PR es también MauricioART, por lo que la revisión se coordina mediante comentarios. El issue continúa abierto para las tarjetas pendientes.
