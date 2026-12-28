@@ -1,0 +1,6 @@
+name: quetzia_contracts
+description: Shared value contracts for Quetzia.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: '>=3.14.4 <4.0.0'

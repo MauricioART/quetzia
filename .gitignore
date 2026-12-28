@@ -21,6 +21,7 @@
 .specify/workflows/runs/
 # Local SDK/build/editor state
 .dart_tool/
+/packages/quetzia_contracts/pubspec.lock
 .flutter-plugins
 .flutter-plugins-dependencies
 .packages
