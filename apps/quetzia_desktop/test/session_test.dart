@@ -69,6 +69,24 @@ void main() {
     expect(app.profiles.first.pair, isNot(app.profiles.last.pair));
   });
 
+  test(
+    'Q4: una nueva instancia recupera la posición, pero inicia en Sistema',
+    () async {
+      await app.create('Ana', prefs);
+      app.setTheme(ThemeMode.dark);
+      await app.read(Lesson.clouds);
+      await app.confirmVisit();
+      await app.signOut();
+      app.dispose();
+      app = StudySession(root, clock: FixedClock(), catalog: catalog);
+      await app.start();
+      expect(app.name, 'Ana');
+      expect(app.preferences.mode, ThemeMode.system);
+      expect(await app.read(), isTrue);
+      expect(app.lesson, Lesson.clouds);
+    },
+  );
+
   test('Q3: el arranque del prototipo permite continuar sin meta', () async {
     await app.create('Ana', prefs);
     expect(app.offer, isNull);

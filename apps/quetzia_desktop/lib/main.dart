@@ -19,6 +19,8 @@ void main() {
 class MainApp extends StatelessWidget {
   const MainApp({required this.session, super.key});
   final StudySession session;
+  static final _light = appearance(Brightness.light);
+  static final _dark = appearance(Brightness.dark);
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -29,8 +31,8 @@ class MainApp extends StatelessWidget {
       locale: const Locale('es'),
       supportedLocales: const [Locale('es')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: appearance(Brightness.light),
-      darkTheme: appearance(Brightness.dark),
+      theme: _light,
+      darkTheme: _dark,
       themeMode: session.preferences.mode,
       themeAnimationDuration: Duration.zero,
       home: FocusTraversalGroup(

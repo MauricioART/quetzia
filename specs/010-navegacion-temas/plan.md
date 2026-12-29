@@ -12,13 +12,13 @@ Prototipar en una ventana el camino desde Bienvenida hasta una explicación dent
 ## Contexto técnico
 
 - Flutter 3.50.4 y Dart 3.14.4 como base evaluada en [001](../001-viabilidad-entorno/research.md). Confirmar SDK y fijar el archivo de dependencias al crear la aplicación. Objetivos de C en Windows 11 x64, macOS 15 arm64 y Ubuntu 24.04 x64.
-- En esta revisión existen [contratos](../../packages/quetzia_contracts/pubspec.yaml), [núcleo](../../packages/quetzia_core/pubspec.yaml) y [almacenamiento](../../packages/quetzia_storage/pubspec.yaml). Falta la aplicación Flutter. Sin cambios de esquema, paquetes externos nuevos ni dependencias de escritorio en el núcleo.
-- Mantener el estado de navegación en memoria y la posición confirmada en la biblioteca de #5. Usar una raíz temporal de pruebas, reloj controlado y catálogo local versionado. Sin despacho externo, telemetría, fuentes remotas ni almacén de credenciales.
+- En esta revisión existen [contratos](../../packages/quetzia_contracts/pubspec.yaml), [núcleo](../../packages/quetzia_core/pubspec.yaml) y [almacenamiento](../../packages/quetzia_storage/pubspec.yaml). La aplicación se añade en 006-A. Sin cambios de esquema, paquetes externos nuevos ni dependencias de escritorio en el núcleo.
+- Mantener el estado de navegación en memoria y la posición confirmada en la biblioteca de #5. Usar una raíz temporal de pruebas, reloj controlado y catálogo local versionado. Para la demostración manual, usar una raíz exclusiva con sufijo `-Quetzia-006-A` para verificar reapertura sin tocar datos de producto. Sin despacho externo, telemetría, fuentes remotas ni almacén de credenciales.
 - Probar con pruebas de estado, widgets, semántica e integración y una revisión humana. Registrar aparte el tiempo de apertura y la consulta local de Hoy. El objetivo de Pilar 10 de p95 ≤ 500 ms para Hoy excluye el arranque y no se acredita con datos simulados de A.
 
-## Estructura propuesta
+## Estructura de la aplicación
 
-| Ubicación futura | Responsabilidad |
+| Ubicación | Responsabilidad |
 | --- | --- |
 | `apps/quetzia_desktop/lib/main.dart` | Componer un coordinador por cuenta, permisos explícitos, catálogo, preferencias y ventana. |
 | `lib/navigation/` dentro de la aplicación | Mantener apertura vigente, pila de rutas y retornos. Resolver acciones, caducidad y errores de los [contratos de 005-B](../009-aislamiento-perfiles/contracts/sesion.md). |
@@ -44,6 +44,6 @@ Los widgets reciben modelos de vista y eventos tipados. Solo la composición con
 | IV · Privacidad | Ámbito de una apertura y datos sintéticos | Permiso explícito, descarte de respuestas antiguas y cero solicitudes externas en la prueba. |
 | V · Pruebas | Pruebas antes de código y evidencia por historia | Guía ejecutable por fases. Validación de producto y revisión humana pendientes. |
 
-## Complejidad y decisión pendiente
+## Complejidad y decisiones
 
-No se proponen excepciones a la constitución. Se autorizó iniciar A y mantener las preferencias solo durante la ejecución. Si se requiere persistencia entre procesos, revisar primero el contrato de preferencias y sus pruebas de recuperación. Con la decisión asentada, desglosar tareas y analizar consistencia en Spec Kit.
+No se proponen excepciones a la constitución. Se autorizó iniciar A y mantener las preferencias solo durante la ejecución. Si se requiere persistencia entre procesos, revisar primero el contrato de preferencias y sus pruebas de recuperación. El [desglose de Spec Kit](tasks.md) cubre las tres historias y los siete requisitos.

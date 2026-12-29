@@ -38,6 +38,7 @@ class StudySession extends ChangeNotifier {
         zone: DateTime.now().timeZoneName,
         mode: ThemeMode.system,
       );
+  bool canRetryOpen = false;
   bool busy = false;
   bool loading = false;
   bool _disposed = false;
@@ -94,8 +95,9 @@ class StudySession extends ChangeNotifier {
   }
 
   Future<void> _list() async {
+    final request = _request;
     final result = await host.listProfiles();
-    if (_disposed) return;
+    if (_disposed || request != _request) return;
     switch (result) {
       case Ok(:final value):
         profiles = value.profiles;
@@ -128,6 +130,7 @@ class StudySession extends ChangeNotifier {
     if (busy || _active != null) return Future.value();
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
+      canRetryOpen = false;
       message = 'Escribe un nombre para crear el perfil.';
       _emit();
       return Future.value();
@@ -169,12 +172,16 @@ class StudySession extends ChangeNotifier {
   Future<void> _change(Future<Result<ProfileSession?>> Function() open) async {
     if (busy || _disposed) return;
     busy = true;
+    canRetryOpen = false;
     _clear();
     _emit();
     try {
       final result = await open();
       if (_disposed) return;
-      if (result is Err<ProfileSession?>) message = _problem(result);
+      if (result is Err<ProfileSession?>) {
+        message = _problem(result);
+        canRetryOpen = _enrollment == null;
+      }
       await _list();
       if (result case Ok(value: final s?) when s.isCurrent && !_disposed) {
         _active = s;
@@ -196,9 +203,11 @@ class StudySession extends ChangeNotifier {
     }
   }
 
+  int _refreshId = 0;
   Future<void> _refresh(ProfileSession s) async {
+    final refreshId = ++_refreshId;
     final result = await s.resumeCandidate();
-    if (!_valid(s)) return;
+    if (!_valid(s) || refreshId != _refreshId) return;
     offer = result is Ok<ResumeCandidate?> ? result.value : null;
     if (result is Err<ResumeCandidate?>) {
       message = 'No se pudo consultar la última lectura. Vuelve a intentarlo.';
@@ -219,6 +228,7 @@ class StudySession extends ChangeNotifier {
       }
       return;
     }
+    cancelRead();
     final current = lesson;
     if (current != null && !catalog.permits(current.reference(s.pair))) {
       lesson = null;

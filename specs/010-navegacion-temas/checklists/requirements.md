@@ -1,6 +1,6 @@
 # Calidad de la especificación · QUETZIA-006-A
 
-2026-12-29 · [Especificación revisada](../spec.md) · Revisión documental del borrador
+2026-12-29 · [Especificación revisada](../spec.md) · Revisión documental de la especificación
 
 ## Contenido
 
@@ -27,4 +27,4 @@
 - [x] Los resultados previstos cubren los objetivos de las historias.
 - [x] Las decisiones internas quedan en el plan.
 
-El control es de calidad del texto. La aceptación de #5, la aprobación humana y la ejecución de QZ-10 siguen pendientes.
+El control es de calidad del texto. El diseño de A fue aprobado. La aceptación de #5 y la revisión humana del prototipo siguen pendientes.

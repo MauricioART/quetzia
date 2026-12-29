@@ -14,18 +14,19 @@ git diff --check origin/main...HEAD
 
 Esperar configuración y manifiestos válidos, seis casos de contexto aprobados, la ruta correcta con investigación, modelo, contratos y guía, y ningún error de espacios en el cambio confirmado.
 
-## Preparación futura del prototipo
+## Preparación del prototipo
 
-La base `eccec0c` no contiene aplicación Flutter. Los siguientes comandos corresponden al proyecto propuesto una vez que existan su manifiesto, archivo de dependencias, pruebas y host de desarrollo. Verificar Flutter 3.50.4 con Dart 3.14.4 y preparar las dependencias antes de desconectar la red.
+La implementación añade [la aplicación de escritorio](../../apps/quetzia_desktop/README.md) sobre `eccec0c`. Ejecutar desde la raíz de la rama de 006-A. Verificar Flutter 3.50.4 con Dart 3.14.4 y preparar las dependencias antes de desconectar la red.
 
 ```powershell
 Set-Location apps/quetzia_desktop
 flutter --version
 flutter pub get --enforce-lockfile
-flutter analyze
-flutter test
+dart format --output=none --set-exit-if-changed lib test integration_test
+dart analyze --fatal-infos
+flutter test --no-pub --coverage -r expanded
 flutter devices
-flutter test integration_test/qz10_test.dart -d windows
+flutter test --no-pub integration_test/qz10_test.dart -d windows -r expanded
 flutter run -d windows
 ```
 

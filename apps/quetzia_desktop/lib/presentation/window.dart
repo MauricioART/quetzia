@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../navigation/catalog.dart';
 import '../navigation/session.dart';
+import 'components.dart';
 import 'theme.dart';
+import 'welcome.dart';
 
 enum Destination {
   today('Hoy', Icons.wb_sunny_outlined),
@@ -47,6 +49,7 @@ class _StudyWindowState extends State<StudyWindow> {
   bool _menu = false;
   bool? _wide;
   int _generation = 0;
+  late final AppLifecycleListener _lifecycle;
 
   FocusNode _node(String key) =>
       _nodes.putIfAbsent(key, () => FocusNode(debugLabel: key));
@@ -55,12 +58,14 @@ class _StudyWindowState extends State<StudyWindow> {
   void initState() {
     super.initState();
     _page = model.offer != null ? Destination.today : Destination.library;
+    _lifecycle = AppLifecycleListener(onResume: model.refreshAccess);
     widget.session.addListener(_checkReading);
     if (model.active != null) _restore('title');
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     widget.session.removeListener(_checkReading);
     for (final node in _nodes.values) {
       node.dispose();
@@ -140,7 +145,12 @@ class _StudyWindowState extends State<StudyWindow> {
   }
 
   Future<void> _open(String origin, [Lesson? target]) async {
-    if (!await model.read(target) || !mounted) return;
+    final opening = model.active;
+    if (!await model.read(target) ||
+        !mounted ||
+        !identical(opening, model.active)) {
+      return;
+    }
     // Older blocks must never be rebound to the newly loaded material.
     _history.removeWhere((r) => _reading.contains(r.page));
     if (_page == Destination.reading) {
@@ -149,7 +159,9 @@ class _StudyWindowState extends State<StudyWindow> {
       _go(Destination.reading, origin);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _page == Destination.reading) {
+      if (mounted &&
+          identical(opening, model.active) &&
+          _page == Destination.reading) {
         unawaited(model.confirmVisit());
       }
     });
@@ -599,207 +611,5 @@ class _StudyWindowState extends State<StudyWindow> {
       ),
       _button('other', 'Elegir otro perfil', model.signOut),
     ],
-  );
-}
-
-class Welcome extends StatefulWidget {
-  const Welcome({required this.session, super.key});
-  final StudySession session;
-  @override
-  State<Welcome> createState() => _WelcomeState();
-}
-
-class _WelcomeState extends State<Welcome> {
-  final _name = TextEditingController();
-  final _language = TextEditingController(text: 'Español');
-  final _zone = TextEditingController(text: DateTime.now().timeZoneName);
-  final _nameFocus = FocusNode();
-  @override
-  void dispose() {
-    _name.dispose();
-    _language.dispose();
-    _zone.dispose();
-    _nameFocus.dispose();
-    super.dispose();
-  }
-
-  void _create() {
-    if (_name.text.trim().isEmpty) _nameFocus.requestFocus();
-    widget.session.create(_name.text, (
-      language: _language.text.trim(),
-      zone: _zone.text.trim(),
-      mode: ThemeMode.system,
-    ));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final model = widget.session;
-    final theme = Theme.of(context);
-    final compact =
-        MediaQuery.sizeOf(context).width < 900 ||
-        MediaQuery.textScalerOf(context).scale(16) > 20;
-    final intro = Sheet(
-      inverse: true,
-      children: [
-        const Brand(inverse: true),
-        const SizedBox(height: 20),
-        const Icon(Icons.wb_sunny_outlined, size: 52, color: Color(0xffffad78)),
-        Text(
-          'Bienvenido a Quetzia',
-          style: theme.textTheme.headlineLarge?.copyWith(
-            color: theme.colorScheme.onSecondaryContainer,
-          ),
-        ),
-        const Text(
-          'Empieza con una lectura breve. No necesitas cuenta en línea, conexión ni configuración de IA.',
-        ),
-        const Divider(height: 24),
-        const Text('Biblioteca incluida · El viaje del agua'),
-        const Text('2 bloques de lectura  /  5 minutos'),
-      ],
-    );
-    final form = Sheet(
-      children: [
-        if (model.busy) const Notice('Abriendo biblioteca…'),
-        if (model.message case final msg?) Notice(msg),
-        if (model.profiles.isNotEmpty)
-          Text('Elige un perfil', style: theme.textTheme.titleLarge),
-        for (final p in model.profiles)
-          ActionButton(
-            '${p.name} · ${p.pair.library.value.substring(0, 8)}',
-            model.busy ? null : () => model.select(p.pair),
-            icon: Icons.person_outline,
-          ),
-        for (final op in model.pending)
-          ActionButton(
-            'Recuperar alta ${model.pending.indexOf(op) + 1}',
-            model.busy ? null : () => model.recover(op),
-          ),
-        if (model.message != null)
-          ActionButton('Reintentar apertura', model.busy ? null : model.start),
-        Text('Nuevo perfil local', style: theme.textTheme.titleLarge),
-        const Text('Prototipo · Usa un nombre de ejemplo.'),
-        TextField(
-          controller: _name,
-          focusNode: _nameFocus,
-          autofocus: model.profiles.isEmpty,
-          enabled: !model.busy,
-          decoration: const InputDecoration(labelText: 'Nombre visible'),
-        ),
-        TextField(
-          controller: _language,
-          enabled: !model.busy,
-          decoration: const InputDecoration(labelText: 'Idioma de estudio'),
-        ),
-        TextField(
-          controller: _zone,
-          enabled: !model.busy,
-          decoration: const InputDecoration(labelText: 'Zona horaria'),
-        ),
-        const Text(
-          'Se instalará la biblioteca incluida. Importar archivos todavía no está disponible.',
-        ),
-        ActionButton(
-          'Crear perfil',
-          model.busy ? null : _create,
-          primary: true,
-          icon: Icons.arrow_forward_rounded,
-        ),
-      ],
-    );
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1000),
-              child: compact
-                  ? Column(children: [intro, const SizedBox(height: 16), form])
-                  : Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: intro),
-                        const SizedBox(width: 24),
-                        Expanded(child: form),
-                      ],
-                    ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class Brand extends StatelessWidget {
-  const Brand({super.key, this.inverse = false});
-  final bool inverse;
-  @override
-  Widget build(BuildContext context) => Wrap(
-    crossAxisAlignment: WrapCrossAlignment.center,
-    spacing: 10,
-    children: [
-      Icon(
-        Icons.spa_rounded,
-        size: 32,
-        color: inverse ? mint : Theme.of(context).colorScheme.primary,
-      ),
-      Text(
-        'Quetzia',
-        style: TextStyle(
-          fontSize: 26,
-          fontWeight: FontWeight.w700,
-          color: inverse
-              ? Colors.white
-              : Theme.of(context).colorScheme.onSurface,
-        ),
-      ),
-    ],
-  );
-}
-
-class Sheet extends StatelessWidget {
-  const Sheet({super.key, required this.children, this.inverse = false});
-  final List<Widget> children;
-  final bool inverse;
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Material(
-      color: inverse
-          ? theme.colorScheme.secondaryContainer
-          : theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(22),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: DefaultTextStyle(
-          style: theme.textTheme.bodyMedium!.copyWith(
-            color: inverse
-                ? theme.colorScheme.onSecondaryContainer
-                : theme.colorScheme.onSurface,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 16,
-            children: children,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class Notice extends StatelessWidget {
-  const Notice(this.message, {super.key});
-  final String message;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Text(message),
-    ),
   );
 }
