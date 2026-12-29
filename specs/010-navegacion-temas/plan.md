@@ -3,7 +3,7 @@
 **Rama** `feat/quetzia-006-a-navegacion` · **Base** `origin/main` en `eccec0c` · **Fecha** 2026-12-29
 [Especificación](spec.md) · [Investigación](research.md) · [Modelo](data-model.md) · [Contrato de interfaz](contracts/navegacion.md) · [Guía de validación](quickstart.md)
 
-**Estado** Propuesta para MauricioART. La dependencia [#5](https://github.com/MauricioART/quetzia/issues/5#issuecomment-8200057346) sigue abierta. [Consulta en #6](https://github.com/MauricioART/quetzia/issues/6#issuecomment-8201044443) sobre la secuencia de integración. Ninguna tarjeta de #6 se declara lista para implementar.
+**Estado** Diseño aprobado para implementar A. La dependencia [#5](https://github.com/MauricioART/quetzia/issues/5#issuecomment-8200057346) sigue abierta. [Consulta en #6](https://github.com/MauricioART/quetzia/issues/6#issuecomment-8201044443) sobre la secuencia de integración. [Aprobación de A](https://github.com/MauricioART/quetzia/issues/6#issuecomment-8202255432) con preferencias por perfil durante la ejecución.
 
 ## Resumen
 
@@ -38,7 +38,7 @@ Los widgets reciben modelos de vista y eventos tipados. Solo la composición con
 
 | Principio | Condición de entrada | Resultado del diseño |
 | --- | --- | --- |
-| I · Trazabilidad | #6, QZ-10, referencias y dependencias comprobadas | FR y SC trazados. Falta resolver con MauricioART la dependencia de #5 y aprobar especificación y plan. |
+| I · Trazabilidad | #6, QZ-10, referencias y dependencias comprobadas | FR y SC trazados. Especificación y plan aprobados para A. La aceptación de #5 requiere validación integrada. |
 | II · Modularidad | Respetar los puertos existentes | Composición en Desktop. Sin migración ni API nueva en el núcleo. |
 | III · Integridad | Separar lectura, visita y progreso | Solo una visita autorizada usa la revisión de posición. Las consultas y ejemplos no crean evidencia pedagógica. |
 | IV · Privacidad | Ámbito de una apertura y datos sintéticos | Permiso explícito, descarte de respuestas antiguas y cero solicitudes externas en la prueba. |
@@ -46,4 +46,4 @@ Los widgets reciben modelos de vista y eventos tipados. Solo la composición con
 
 ## Complejidad y decisión pendiente
 
-No se proponen excepciones a la constitución. Antes de implementar, confirmar si puede iniciarse A para habilitar la validación que falta a #5 y si se acepta la duración de las preferencias del prototipo. Si se requiere persistencia entre procesos, revisar primero el contrato de preferencias y sus pruebas de recuperación. Con la decisión asentada, desglosar tareas y analizar consistencia en Spec Kit.
+No se proponen excepciones a la constitución. Se autorizó iniciar A y mantener las preferencias solo durante la ejecución. Si se requiere persistencia entre procesos, revisar primero el contrato de preferencias y sus pruebas de recuperación. Con la decisión asentada, desglosar tareas y analizar consistencia en Spec Kit.

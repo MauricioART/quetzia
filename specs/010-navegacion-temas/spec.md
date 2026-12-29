@@ -1,6 +1,6 @@
 # QUETZIA-006-A · Navegación y temas 04
 
-**Rama** `feat/quetzia-006-a-navegacion` · **Fecha** 2026-12-29 · **Estado** Borrador para revisión de MauricioART
+**Rama** `feat/quetzia-006-a-navegacion` · **Fecha** 2026-12-29 · **Estado** Diseño aprobado para el prototipo
 **Origen** [#6](https://github.com/MauricioART/quetzia/issues/6) · Primera tarjeta, 12–16 h · QZ-10, Pantallas y Pilar 10.
 
 Una persona que abre Quetzia por primera vez puede empezar a leer con la biblioteca incluida, cambiar el aspecto y consultar una explicación sin perder el lugar. La revisión de A se hará sobre un prototipo con datos sintéticos.
@@ -65,6 +65,6 @@ Una apertura corresponde a un perfil y su biblioteca. La visita recuerda un bloq
 
 ## Supuestos y límites
 
-[#1](https://github.com/MauricioART/quetzia/issues/1) y [#2](https://github.com/MauricioART/quetzia/issues/2) están aceptados. [#5 sigue abierto](https://github.com/MauricioART/quetzia/issues/5#issuecomment-8200057346). La propuesta de [coordinación](https://github.com/MauricioART/quetzia/issues/6#issuecomment-8201044443) requiere confirmación antes de implementar.
+[#1](https://github.com/MauricioART/quetzia/issues/1) y [#2](https://github.com/MauricioART/quetzia/issues/2) están aceptados. [#5 sigue abierto](https://github.com/MauricioART/quetzia/issues/5#issuecomment-8200057346). Se [autorizó implementar A](https://github.com/MauricioART/quetzia/issues/6#issuecomment-8202255432) manteniendo #5 abierto hasta la validación integrada.
 
-A cubre la revisión del prototipo. Se propone conservar la apariencia por perfil mientras esté abierto el prototipo. Persistirla entre arranques requiere acordar su almacenamiento. B conserva archivos, credenciales, aislamiento y alternativa en memoria. C comprueba apertura y foco en los tres sistemas. Quedan fuera los motores pedagógicos, la edición, el lector completo y la aceptación del producto con contenido distribuido.
+A cubre la revisión del prototipo. Se acuerda conservar la apariencia por perfil mientras esté abierto el prototipo. Persistirla entre arranques requiere acordar su almacenamiento. B conserva archivos, credenciales, aislamiento y alternativa en memoria. C comprueba apertura y foco en los tres sistemas. Quedan fuera los motores pedagógicos, la edición, el lector completo y la aceptación del producto con contenido distribuido.

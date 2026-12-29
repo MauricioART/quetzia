@@ -1,0 +1,27 @@
+name: quetzia_desktop
+description: Prototipo local de navegación y lectura de Quetzia.
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: ^3.14.4
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.14.0
+  crypto: ^3.0.7
+  quetzia_contracts:
+    path: ../../packages/quetzia_contracts
+  quetzia_core:
+    path: ../../packages/quetzia_core
+  quetzia_storage:
+    path: ../../packages/quetzia_storage
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true
