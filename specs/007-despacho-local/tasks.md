@@ -42,7 +42,7 @@ Revocar acceso y presentar formato futuro. Verificar aislamiento, reanudación y
 ## Fase 6 · Verificación
 
 - [X] T017 Medir historial y cadena inversa en test/dispatch_test.dart y comprobar índices (FR-005).
-- [ ] T018 Verificar formato, análisis, regresión y scripts/validate.py y registrar evidencia local en evidence.md (FR-001 a FR-007).
+- [X] T018 Verificar formato, análisis, regresión y scripts/validate.py y registrar evidencia local en evidence.md (FR-001 a FR-007).
 - [ ] T019 Vincular matriz de Ubuntu y macOS y revisión independiente en evidence.md antes de cerrar #4 (SC-001 a SC-005).
 
 ## Dependencias y ejecución
