@@ -10,9 +10,11 @@ import 'package:quetzia_core/quetzia_core.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'src/schema_v1.dart';
-import 'src/schema_v3.dart';
+import 'src/schema_v4.dart';
 import 'src/migrations.dart';
 import 'src/command_writer.dart';
+import 'src/dispatch.dart';
+import 'src/outbox.dart' show LocalEvent;
 import 'src/recovery.dart';
 import 'src/policy_metadata.dart';
 import 'src/policy_writer.dart';
@@ -159,6 +161,7 @@ final class LibraryStore
     required Clock clock,
     bool create = false,
     int busyTimeoutMs = 1000,
+    DispatchConfig? dispatch,
   }) async {
     if (busyTimeoutMs < 0 || busyTimeoutMs > 60000)
       return Err(ErrorCode.invalidInput, 'Invalid busy timeout');
@@ -249,21 +252,36 @@ final class LibraryStore
       await reader.ensureOpen(_Reader());
       await _Reader.configure(reader);
       checkpoint(OpeningPoint.readerReady);
-      opened = true;
-      return Ok(
-        LibraryStore._(
-          path,
-          lock,
-          writer,
-          reader,
-          profile,
-          library,
-          learner,
-          actor,
-          clock,
-          backup.reference,
-        ),
+      final store = LibraryStore._(
+        path,
+        lock,
+        writer,
+        reader,
+        profile,
+        library,
+        learner,
+        actor,
+        clock,
+        backup.reference,
       );
+      store._dispatch = Dispatcher(
+        config: dispatch ?? DispatchConfig([]),
+        scope: (
+          library: library,
+          profile: profile.value,
+          learner: learner,
+          actor: actor,
+        ),
+        writer: writer,
+        clock: clock,
+        serialize: store._serialize,
+        select: store._dispatchSelect,
+        stopped: () => store._closing != null,
+        changed: store.discard,
+      );
+      opened = true;
+      store._dispatch.notify();
+      return Ok(store);
     } on ScopeMismatch {
       return Err(ErrorCode.incompatibleContext, 'Library scope mismatch');
     } on OpeningIssue catch (issue) {
@@ -362,6 +380,32 @@ final class LibraryStore
     }
   }
 
+  late final Dispatcher _dispatch;
+
+  Future<List<Map<String, Object?>>> _dispatchSelect(
+    String sql,
+    List<Object?> args,
+  ) async {
+    if (_closing != null) throw StateError('Closed reader');
+    final read = _reader.runSelect(sql, args);
+    _reads.add(read);
+    try {
+      return await read;
+    } finally {
+      _reads.remove(read);
+    }
+  }
+
+  /// Join an active pass or recheck pending work after support or access changes.
+  Future<Result<DispatchReport>> resumeDeliveries() => _dispatch.resume();
+  Future<Result<DeliveryStatus>> deliveryStatus(
+    String consumer,
+    EntityId<LocalEvent> id,
+  ) => _dispatch.status(consumer, id);
+
+  /// Wait for the current dispatch without requesting a retry.
+  Future<void> get deliveriesIdle => _dispatch.idle;
+
   Future<void> close() => _closing ??= _finish();
   Future<void> _finish() async {
     discard();
@@ -459,31 +503,37 @@ final class LibraryStore
     required JsonObject Function(T) encode,
     required T Function(JsonObject) decode,
   }) {
-    // The immutable identity was checked before capturing the request.
-    // Already accepted commands drain even when close() has been called.
+    return _serialize(
+      () => runCommand<T>(
+        db: _writer,
+        meta: meta,
+        type: type,
+        hash: commandHash(type, target, meta, body),
+        authorize: () {
+          if (_writer.select(
+            'SELECT 1 FROM library_scope WHERE slot=1 AND library_id=? AND profile_id=?',
+            [_library.value, _profile.value],
+          ).isEmpty) {
+            return Err<T>(ErrorCode.incompatibleContext, 'Scope changed');
+          }
+          return authorize?.call();
+        },
+        apply: apply,
+        encode: encode,
+        decode: decode,
+        clock: _clock,
+        changed: discard,
+        eventsCommitted: _dispatch.notify,
+      ),
+    );
+  }
+
+  // Accepted commands and deliveries share a writer and drain on close.
+  Future<Result<T>> _serialize<T>(Result<T> Function() work) {
     final next = _writes.then<Result<T>>((_) {
       if (_uncertain) return _failure('reopen_required', retryable: true);
       try {
-        return runCommand<T>(
-          db: _writer,
-          meta: meta,
-          type: type,
-          hash: commandHash(type, target, meta, body),
-          authorize: () {
-            if (_writer.select(
-              'SELECT 1 FROM library_scope WHERE slot=1 AND library_id=? AND profile_id=?',
-              [_library.value, _profile.value],
-            ).isEmpty) {
-              return Err<T>(ErrorCode.incompatibleContext, 'Scope changed');
-            }
-            return authorize?.call();
-          },
-          apply: apply,
-          encode: encode,
-          decode: decode,
-          clock: _clock,
-          changed: discard,
-        );
+        return work();
       } on UncertainCommit {
         _uncertain = true;
         discard();

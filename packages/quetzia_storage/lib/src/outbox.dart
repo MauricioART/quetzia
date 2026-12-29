@@ -90,24 +90,12 @@ Future<Result<OutboxPage>> readOutbox(
     ]);
     final items = <LocalEnvelope>[];
     for (final row in rows.take(limit)) {
-      final refs =
-          jsonDecode(row['refs_json'] as String) as Map<String, dynamic>;
-      final predecessor = refs['predecessor'];
-      if (predecessor != null && predecessor is! String)
-        throw const FormatException();
-      items.add((
-        seq: row['seq'] as int,
-        id: EntityId<LocalEvent>(row['event_id'] as String),
-        library: library,
-        type: row['event_type'] as String,
-        version: row['schema_version'] as int,
-        entity: EntityId<Object>(row['entity_id'] as String),
-        revision: RevisionId(row['revision_id'] as String),
-        recordedAt: DateTime.parse(row['recorded_at'] as String),
-        predecessor: predecessor == null
-            ? null
-            : RevisionId(predecessor as String),
-      ));
+      // The generic reader only knows the original reference format.
+      items.add(
+        row['schema_version'] == 1
+            ? decodeEnvelope(row, library)
+            : _envelope(row, library, null),
+      );
     }
     return Ok((
       items: List<LocalEnvelope>.unmodifiable(items),
@@ -119,4 +107,44 @@ Future<Result<OutboxPage>> readOutbox(
   } on FormatException {
     return Err(ErrorCode.storageError, 'Invalid event');
   }
+}
+
+typedef DecodePredecessor = RevisionId? Function(
+  int version,
+  Map<String, Object?> refs,
+);
+
+RevisionId? _standard(int version, Map<String, Object?> refs) {
+  final value = refs['predecessor'];
+  if (value == null) return null;
+  if (value is! String) throw const FormatException();
+  return RevisionId(value);
+}
+
+LocalEnvelope decodeEnvelope(
+  Map<String, Object?> row,
+  LibraryId library, {
+  DecodePredecessor? decode,
+}) {
+  final refs = jsonDecode(row['refs_json'] as String) as Map<String, dynamic>;
+  final predecessor = (decode ?? _standard)(row['schema_version'] as int, refs);
+  return _envelope(row, library, predecessor);
+}
+
+LocalEnvelope _envelope(
+  Map<String, Object?> row,
+  LibraryId library,
+  RevisionId? predecessor,
+) {
+  return (
+    seq: row['seq'] as int,
+    id: EntityId<LocalEvent>(row['event_id'] as String),
+    library: library,
+    type: row['event_type'] as String,
+    version: row['schema_version'] as int,
+    entity: EntityId<Object>(row['entity_id'] as String),
+    revision: RevisionId(row['revision_id'] as String),
+    recordedAt: DateTime.parse(row['recorded_at'] as String),
+    predecessor: predecessor,
+  );
 }

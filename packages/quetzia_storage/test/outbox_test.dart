@@ -16,7 +16,7 @@ import 'migration_test.dart' as m;
 
 class _Reader implements QueryExecutorUser {
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
   @override
   Future<void> beforeOpen(
     QueryExecutor executor,
@@ -85,7 +85,9 @@ void main() {
     f.value(probe.submit(db, 2));
     db.execute("UPDATE sqlite_sequence SET seq=10 WHERE name='outbox'");
     f.value(probe.submit(db, 1, operation: 'next', start: 405));
-    db.execute('UPDATE outbox SET schema_version=99 WHERE seq=11');
+    db.execute(
+      """UPDATE outbox SET schema_version=99,refs_json='{"predecessor":7}' WHERE seq=11""",
+    );
     final plan = db.select('EXPLAIN QUERY PLAN $outboxPageSql', [
       f.library.value,
       0,

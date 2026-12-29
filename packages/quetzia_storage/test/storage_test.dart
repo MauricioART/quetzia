@@ -149,7 +149,15 @@ void main() {
       db.select(
         "select name from sqlite_schema where type='table' and name not like 'sqlite_%'",
       ),
-      hasLength(12),
+      hasLength(13),
+    );
+    expect(
+      db.select('pragma foreign_key_list(consumer_delivery)').single['table'],
+      'outbox',
+    );
+    expect(
+      db.select('pragma index_info(deliveries_by_state)').map((r) => r['name']),
+      ['consumer', 'state', 'event_id'],
     );
     expect(db.select('pragma journal_mode').single.values.single, 'wal');
     expect(db.select('pragma integrity_check').single.values.single, 'ok');
@@ -186,7 +194,7 @@ void main() {
       db
           .select('select version from schema_migration ORDER BY version')
           .map((r) => r['version']),
-      [1, 2, 3],
+      [1, 2, 3, 4],
     );
   });
   test('US1 separate libraries and missing file', () async {

@@ -11,6 +11,10 @@ import 'package:test/test.dart';
 
 import 'fixtures/v1_checksum.dart';
 
+import 'package:quetzia_storage/src/schema_v3.dart' show commandSchema;
+
+import 'command_probe.dart' show submit;
+
 import 'package:quetzia_storage/src/policy_writer.dart';
 import 'package:quetzia_storage/src/policy_metadata.dart' show PolicyRegistry;
 
@@ -69,13 +73,67 @@ Map<String, List<Map<String, Object?>>> rows(Database db) {
   };
 }
 
+void addV3(Database db) {
+  applyPolicySchema(db, fixture.FixedClock().nowUtc());
+  db.execute(commandSchema);
+  db.execute('INSERT INTO schema_migration VALUES(3,?,?,?)', [
+    scriptChecksum(commandSchema),
+    fixture.stamp,
+    '0.3.0',
+  ]);
+  db.userVersion = 3;
+  fixture.value(submit(db, 4));
+  db.execute('DELETE FROM outbox WHERE seq IN (2,4)');
+}
+
 void main() {
   late Directory dir;
   setUp(() {
     dir = Directory.systemTemp.createTempSync('quetzia-migration');
     addTearDown(() => dir.deleteSync(recursive: true));
   });
-  test('v2 policies survive v3 and no history is fabricated', () async {
+  test(
+    'v3 receipts and sequence survive v4 without invented deliveries',
+    () async {
+      final db = legacy(dir);
+      addV3(db);
+      final before = rows(db);
+      db.close();
+      for (var i = 0; i < 2; i++) {
+        final store = fixture.value(await open(dir));
+        addTearDown(store.close);
+        final current = sqlite3.open(p.join(dir.path, 'library.db'));
+        addTearDown(current.close);
+        expect(current.userVersion, 4);
+        if (i == 0) {
+          final backup = sqlite3.open(
+            p.join(dir.path, store.migrationBackup!),
+            mode: OpenMode.readOnly,
+          );
+          addTearDown(backup.close);
+          expect(rows(backup), before);
+        } else {
+          expect(store.migrationBackup, isNull);
+        }
+        final after = rows(current);
+        for (final name in before.keys.where((n) => n != 'schema_migration')) {
+          expect(after[name], before[name], reason: name);
+        }
+        expect(after['schema_migration']!.take(3), before['schema_migration']);
+        expect(after['consumer_delivery'], isEmpty);
+        expect(fixture.value(submit(current, 4)), 4);
+        if (i == 1) {
+          fixture.value(submit(current, 1, start: 600, operation: 'new'));
+          expect(
+            current.select('SELECT max(seq) FROM outbox').single.values.single,
+            5,
+          );
+        }
+        await store.close();
+      }
+    },
+  );
+  test('v2 policies survive v4 and no history is fabricated', () async {
     final db = legacy(dir);
     applyPolicySchema(db, fixture.FixedClock().nowUtc());
     expect(db.userVersion, 2);
@@ -107,7 +165,7 @@ void main() {
       await store.close();
       final current = sqlite3.open(p.join(dir.path, 'library.db'));
       try {
-        expect(current.userVersion, 3);
+        expect(current.userVersion, 4);
         final after = rows(current);
         for (final name in before.keys.where((n) => n != 'schema_migration')) {
           expect(after[name], before[name], reason: name);
@@ -120,7 +178,7 @@ void main() {
     }
   });
   test(
-    'US1 actual A file migrates to v3 preserving every row and reopens',
+    'US1 actual A file migrates to v4 preserving every row and reopens',
     () async {
       final db = legacy(dir);
       final before = rows(db);
@@ -129,7 +187,7 @@ void main() {
       addTearDown(store.close);
       final migrated = sqlite3.open(p.join(dir.path, 'library.db'));
       addTearDown(migrated.close);
-      expect(migrated.userVersion, 3);
+      expect(migrated.userVersion, 4);
       final after = rows(migrated);
       for (final name in before.keys.where((n) => n != 'schema_migration'))
         expect(after[name], before[name], reason: name);
@@ -137,7 +195,7 @@ void main() {
         after['schema_migration']!.first,
         before['schema_migration']!.single,
       );
-      expect(after['schema_migration'], hasLength(3));
+      expect(after['schema_migration'], hasLength(4));
       expect(after['me_policy_revision'], isEmpty);
       expect(after['me_selector_resolution'], isEmpty);
       await store.close();
