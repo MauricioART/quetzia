@@ -75,6 +75,7 @@ Result<T> runCommand<T>({
   required T Function(JsonObject) decode,
   required Clock clock,
   required void Function() changed,
+  void Function()? eventsCommitted,
 }) {
   final key = [
     meta.libraryId.value,
@@ -140,6 +141,14 @@ Result<T> runCommand<T>({
     db.execute('COMMIT');
     _checkpoint(CommandPoint.committed);
     changed();
+    if (events.isNotEmpty) {
+      try {
+        eventsCommitted?.call();
+      } catch (_) {
+        // A missed wake-up is recoverable from the outbox on reopen.
+        // COMMIT already succeeded, so preserve its receipt and result.
+      }
+    }
     return ok;
   } catch (error) {
     if (db.autocommit) throw const UncertainCommit();

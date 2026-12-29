@@ -63,12 +63,12 @@ void main() {
     }
   }
 
-  for (final v in [4, 2147483647, 0, -1]) {
+  for (final v in [5, 2147483647, 0, -1]) {
     test('US2 refuse version $v twice', () async {
       final db = m.legacy(dir);
       db.userVersion = v;
       db.close();
-      await rejected(v > 3 ? 'future_schema' : 'unknown_schema');
+      await rejected(v > 4 ? 'future_schema' : 'unknown_schema');
     });
   }
   for (final entry in {'empty': '', 'garbage': 'this is not sqlite'}.entries) {
@@ -85,7 +85,7 @@ void main() {
     'DROP INDEX attempts_by_learner',
     "UPDATE act_attempt_draft SET attempt_id='orphan'",
   ]) {
-    for (final version in [1, 2, 3]) {
+    for (final version in [1, 2, 3, 4]) {
       test('US2 v$version invalid library $change', () async {
         m.legacy(dir).close();
         if (version == 2) {
@@ -94,6 +94,11 @@ void main() {
           old.close();
         }
         if (version == 3) {
+          final old = sqlite3.open(path);
+          m.addV3(old);
+          old.close();
+        }
+        if (version == 4) {
           final migrated = f.value(await m.open(dir));
           await migrated.close();
         }
@@ -118,7 +123,7 @@ void main() {
     expect(wal.readAsBytesSync(), committedWal);
     final db = sqlite3.open(path, mode: OpenMode.readOnly);
     addTearDown(db.close);
-    expect(db.userVersion, 4);
+    expect(db.userVersion, 5);
     expect(
       db
           .select('SELECT payload_ref FROM act_attempt_draft')
@@ -128,7 +133,7 @@ void main() {
       'wal-sentinel',
     );
   }, timeout: const Timeout(Duration(minutes: 1)));
-  test('US2 unknown policy selector survives v3 reopening', () async {
+  test('US2 unknown policy selector survives v4 reopening', () async {
     final first = f.value(await m.open(dir, create: true));
     final record = policies.metadata(109, selector: '9.0');
     f.value(await first.policies.execute([record], f.creation));
@@ -154,6 +159,26 @@ void main() {
     }
   }
 
+  for (final cut in [OpeningPoint.deliveriesApplied, OpeningPoint.committed]) {
+    test('v3 crash at ${cut.name} preserves A', () async {
+      final old = m.legacy(dir);
+      m.addV3(old);
+      final before = m.rows(old);
+      old.close();
+      await probe(dir, cut.name, 71 + cuts.indexOf(cut));
+      expect(snapshot(p.join(copies().single.path, 'library.db'), 3), before);
+      if (cut == OpeningPoint.deliveriesApplied)
+        expect(snapshot(path, 3), before);
+      for (var i = 0; i < 2; i++) {
+        await f.value(await m.open(dir)).close();
+        final after = snapshot(path, 4);
+        for (final name in ['outbox', 'command_result', 'sqlite_sequence']) {
+          expect(after[name], before[name]);
+        }
+        expect(after['consumer_delivery'], isEmpty);
+      }
+    }, timeout: const Timeout(Duration(minutes: 1)));
+  }
   for (final cut in cuts) {
     for (final crash in [false, true]) {
       test('US1 ${crash ? 'exit' : 'exception'} at ${cut.name}', () async {
@@ -191,7 +216,7 @@ void main() {
           expect(err.message, isNot(contains(path)));
         }
         final committed = cut == OpeningPoint.committed;
-        final beforeRetry = snapshot(path, committed ? 3 : 1);
+        final beforeRetry = snapshot(path, committed ? 4 : 1);
         void checkRows(Map<String, List<Map<String, Object?>>> actual) {
           for (final entry in original.entries) {
             if (entry.key == 'schema_migration') {
@@ -230,9 +255,9 @@ void main() {
           } finally {
             await store.close();
           }
-          final migrated = snapshot(path, 3);
+          final migrated = snapshot(path, 4);
           checkRows(migrated);
-          expect(migrated['schema_migration'], hasLength(3));
+          expect(migrated['schema_migration'], hasLength(4));
           expect(copies(), hasLength(committed ? 2 : 3));
           expect(partial.readAsStringSync(), 'truncated');
           if (cut != OpeningPoint.reserved)
@@ -425,7 +450,7 @@ void main() {
       expect(err.details['action'], 'preserve');
       expect(err.details['retryable'], false);
       expect(err.details['backupVerified'], true);
-      snapshot(path, 3);
+      snapshot(path, 4);
       final next = f.value(await m.open(dir));
       expect(next.migrationBackup, isNull);
       await next.close();
@@ -478,7 +503,7 @@ void main() {
         before,
       );
       await f.value(await m.open(dir)).close();
-      expect(snapshot(path, 3)['command_result'], isEmpty);
+      expect(snapshot(path, 4)['command_result'], isEmpty);
     },
   );
 }

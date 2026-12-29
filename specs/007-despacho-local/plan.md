@@ -2,7 +2,7 @@
 
 **Rama** `feat/quetzia-004-b-despacho` · **Base** [main en fd25187](https://github.com/MauricioART/quetzia/commit/fd25187c6edf6d1bdc90785ffa98bc1797574c7f) · **Fecha** 2026-12-28 · [Issue #4](https://github.com/MauricioART/quetzia/issues/4)
 
-**Estado** Propuesta para aprobación humana de la [especificación](spec.md) y este plan. El directorio 007 de Spec Kit corresponde a la tarjeta 004-B.
+**Estado** El solicitante aprobó la [especificación](spec.md) y este plan en `cfd2062` antes de implementar. El directorio 007 de Spec Kit corresponde a la tarjeta 004-B.
 
 ## Resumen
 

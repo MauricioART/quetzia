@@ -1,6 +1,6 @@
 # Especificación · QUETZIA-004-B · Duplicados, predecesoras y reinicio
 
-**Fecha** 2026-12-28 · **Rama** `feat/quetzia-004-b-despacho` · **Estado** Propuesta para aprobación humana
+**Fecha** 2026-12-28 · **Rama** `feat/quetzia-004-b-despacho` · **Estado** Aprobada por el solicitante en `cfd2062` antes de implementar.
 
 [Paquete #4](https://github.com/MauricioART/quetzia/issues/4) · [Coordinación de B](https://github.com/MauricioART/quetzia/issues/4#issuecomment-8168470543) · [Confirmación y cola de A](../006-comandos-cola-local/spec.md). Referencias de diseño de QUETZIA-004 en Interacciones del sistema (§2 y §5), Almacenamiento (Transacciones y entrega) y Diseño técnico (operación local).
 

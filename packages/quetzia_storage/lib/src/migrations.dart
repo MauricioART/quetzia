@@ -11,7 +11,8 @@ import 'package:sqlite3/sqlite3.dart';
 import 'recovery.dart';
 import 'schema_v1.dart' as v1;
 import 'schema_v2.dart' show policySchema;
-import 'schema_v3.dart';
+import 'schema_v3.dart' show commandSchema;
+import 'schema_v4.dart';
 
 String scriptChecksum(String text) =>
     sha256.convert(utf8.encode(text)).toString();
@@ -55,6 +56,7 @@ void validateSchema(Database db) {
     expected.execute(v1.schema);
     if (version >= 2) expected.execute(policySchema);
     if (version >= 3) expected.execute(commandSchema);
+    if (version >= 4) expected.execute(deliverySchema);
     if (jsonEncode(_catalog(db)) != jsonEncode(_catalog(expected)))
       throw StateError('catalog');
   } finally {
@@ -67,6 +69,7 @@ void validateSchema(Database db) {
     scriptChecksum(v1.schema),
     scriptChecksum(policySchema),
     scriptChecksum(commandSchema),
+    scriptChecksum(deliverySchema),
   ];
   if (entries.length != version) throw StateError('history');
   for (var i = 0; i < version; i++) {
@@ -99,11 +102,22 @@ void applyPolicySchema(Database db, DateTime now) {
 /// All pending steps share the caller's transaction and verified backup.
 void applyPendingSchemas(Database db, DateTime now) {
   if (db.userVersion == 1) applyPolicySchema(db, now);
-  if (db.userVersion != 2) throw StateError('unexpected source');
-  db.execute(commandSchema);
-  checkpoint(OpeningPoint.commandsApplied);
-  db.execute('INSERT INTO schema_migration VALUES(3,?,?,?)', [
-    scriptChecksum(commandSchema),
+  if (db.userVersion == 2) {
+    db.execute(commandSchema);
+    checkpoint(OpeningPoint.commandsApplied);
+    db.execute('INSERT INTO schema_migration VALUES(3,?,?,?)', [
+      scriptChecksum(commandSchema),
+      utcStamp(now),
+      storageAppVersion,
+    ]);
+    db.userVersion = 3;
+    validateSchema(db);
+  }
+  if (db.userVersion != 3) throw StateError('unexpected source');
+  db.execute(deliverySchema);
+  checkpoint(OpeningPoint.deliveriesApplied);
+  db.execute('INSERT INTO schema_migration VALUES(4,?,?,?)', [
+    scriptChecksum(deliverySchema),
     utcStamp(now),
     storageAppVersion,
   ]);
@@ -129,7 +143,7 @@ final class MigrationBackup {
   bool verified = false;
   Future<void> create(Database writer, String path) async {
     final root = Directory(p.dirname(path));
-    final staging = root.createTempSync('pre-v3-');
+    final staging = root.createTempSync('pre-v4-');
     final target = p.join(staging.path, 'library.db');
     reference = p.relative(target, from: root.path);
     checkpoint(OpeningPoint.reserved);

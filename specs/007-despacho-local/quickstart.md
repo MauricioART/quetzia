@@ -12,7 +12,7 @@ El 28 de diciembre de 2026 se verificó `fd25187` en Windows x64, Dart 3.14.4 y 
 | `dart test -r expanded --chain-stack-traces` | 95 de 97 en 236 s. Dos procesos hijos terminaron con código 255 al cargar sqlite3.dll (Windows 126), antes de los cortes `schemaApplied` y `commandsApplied`. |
 | Repetición aislada con el comando siguiente | 2 de 2 en 45 s, con dos reaperturas por caso. La causa de la indisponibilidad temporal de la biblioteca nativa sigue sin determinarse. |
 
-Estos resultados documentan el punto de partida. Las comprobaciones de B deben ejecutarse después de implementar.
+Estos resultados documentan el punto de partida. La evidencia de B se registra por separado en `evidence.md`.
 
 ## Reproducción
 
@@ -27,6 +27,7 @@ dart format --output=none --set-exit-if-changed lib test
 dart analyze --fatal-infos
 dart test -r expanded --chain-stack-traces
 dart test test/recovery_test.dart -j 1 -n 'US1 exit at (schemaApplied|commandsApplied)' -r expanded --chain-stack-traces
+dart test test/dispatch_test.dart -j 1 -r expanded --chain-stack-traces
 Set-Location ../..
 git diff --check
 ```
