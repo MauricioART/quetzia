@@ -2,23 +2,23 @@
 
 [Especificación](spec.md) · [Contrato](contracts/perfiles.md) · [Modelo](data-model.md)
 
-## Diseño actual
+## Comprobaciones locales
 
 Ejecutar en la raíz de la rama. Usar Python 3.11 o posterior, con `py -3` en Windows si corresponde.
 
 ```powershell
 python scripts/validate.py
-python .specify/scripts/python/check_prerequisites.py --json --require-spec
+python .specify/scripts/python/check_prerequisites.py --json --require-spec --require-tasks --include-tasks
 git diff --check
 ```
 
-Estas comprobaciones validan la configuración y la localización de artefactos. La siguiente matriz es el plan para la implementación.
+Estas comprobaciones validan la configuración y la localización de artefactos. La [evidencia](evidence.md) distingue las comprobaciones locales de las pendientes en otros sistemas.
 
-## Preparación del ensayo posterior
+## Preparación del ensayo
 
 Usar una raíz temporal nueva por escenario, un reloj fijo y perfiles sintéticos distinguibles por identidad. Preparar dos versiones de una fuente local de control, una de ellas dañada, y una fuente ausente. Instrumentar aperturas, llamadas a red y almacén de credenciales, escrituras, confirmaciones y acciones de Inicio. Conservar para comparación la última selección, el conjunto de datos de #3 y los recibos y eventos de #4.
 
-Desde `packages/quetzia_storage` con Dart 3.14.4, dependencias fijadas y SQLite disponible. Los archivos de pruebas de perfiles se crearán durante la implementación.
+Desde `packages/quetzia_storage` con Dart 3.14.4, dependencias fijadas y SQLite disponible. La prueba de ciclo de vida compila una vez el proceso de control con `dart build cli` en un directorio temporal y lo ejecuta en cada punto de corte. En Windows crea una unión de directorio mediante PowerShell.
 
 ```powershell
 dart pub get --offline --enforce-lockfile
@@ -26,7 +26,10 @@ dart format --output=none --set-exit-if-changed lib test
 dart analyze --fatal-infos
 dart test test/profile_registry_test.dart test/profile_lifecycle_test.dart -j 1 -r expanded --chain-stack-traces
 dart test -r expanded --chain-stack-traces
+dart run test/profile_measure.dart
 ```
+
+La medición genera 100 bibliotecas vacías. Al llegar a 1 y a 100, un proceso nuevo lista, reabre y cierra dos veces. Se registran microsegundos por operación, sin contar la compilación ni la creación del proceso. El primer acceso es frío para Dart. El sistema operativo puede mantener su caché de archivos.
 
 ## Matriz de aceptación
 

@@ -36,9 +36,13 @@ Comprobar el par recordado y la exclusión entre procesos.
 
 ## Fase 6 · Regresión
 
-- [ ] T012 Medir y verificar regresión local y registrar resultados en specs/008-perfil-local/evidence.md.
+- [X] T012 Medir y verificar regresión local y registrar resultados en specs/008-perfil-local/evidence.md.
 - [ ] T013 Verificar matriz de hosts y composición con contenido distribuido según specs/008-perfil-local/quickstart.md.
 
 ## Orden y paralelismo
 
 Preparación → protección → US1 → US2 → US3 → regresión. Reproducir el fallo de cada historia antes de completarla. T005 y T006 pueden avanzar en paralelo. En US2 el proceso de corte y los escenarios del padre se pueden preparar por separado. En US3 los escenarios de selección y el competidor se pueden preparar en paralelo. La primera entrega usable es el alta de US1.
+
+## Phase 7: Convergence
+
+- [ ] T014 Instrumentar en la aplicación de escritorio integrada el alta vacía y el alta con contenido local. Registrar en specs/008-perfil-local/evidence.md las acciones de entrada y comprobar cero conexiones salientes y cero solicitudes de credenciales en ambos recorridos según SC-001 (partial).
