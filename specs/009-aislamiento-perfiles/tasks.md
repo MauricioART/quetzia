@@ -24,7 +24,7 @@ Especificación y plan aprobados en 3dcb7da. Rutas relativas a packages/quetzia_
 - [X] T011 [US3] Validar la oferta y la apertura en lib/src/navigation_repository.dart y lib/src/profile_coordinator.dart (FR-002/005/006/007).
 
 ## Fase 6 · Verificación
-- [ ] T012 Ejecutar regresión Windows y registrar resultados en specs/009-aislamiento-perfiles/evidence.md.
+- [X] T012 Ejecutar regresión Windows y registrar resultados en specs/009-aislamiento-perfiles/evidence.md.
 - [ ] T013 Verificar Ubuntu y macOS sobre la revisión publicada.
 - [ ] T014 Validar arranque, permisos, foco y ausencia de solicitudes externas con aplicación y contenido integrados según quickstart.md.
 
