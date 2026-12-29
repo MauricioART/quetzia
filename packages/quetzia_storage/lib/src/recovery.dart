@@ -58,6 +58,15 @@ enum OpeningPoint {
   commitReturned,
   committed,
   readerReady,
+  catalogPrepared,
+  catalogPublished,
+  profileReserving,
+  profileReserved,
+  profileActivating,
+  profileInstalled,
+  profilePrepared,
+  profilePromoted,
+  profileActivated,
 }
 
 final _observerKey = Object();

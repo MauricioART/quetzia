@@ -1,6 +1,6 @@
 # Especificación · QUETZIA-005-A · Perfil local y biblioteca inicial
 
-**Rama** `feat/quetzia-005-a-perfil-local` · **Fecha** 2026-12-29 · **Estado** Propuesta para aprobación
+**Rama** `feat/quetzia-005-a-perfil-local` · **Fecha** 2026-12-29 · **Estado** Aprobada para implementación en la revisión b697a0d
 
 [Paquete #5](https://github.com/MauricioART/quetzia/issues/5) · [Sesión A](https://github.com/MauricioART/quetzia/issues/5#issuecomment-8177441449) · [Dependencia aceptada #3](https://github.com/MauricioART/quetzia/issues/3)
 

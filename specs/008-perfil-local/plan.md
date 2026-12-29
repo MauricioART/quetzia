@@ -2,7 +2,7 @@
 
 **Rama** `feat/quetzia-005-a-perfil-local` · **Fecha** 2026-12-29 · **Base** [edbabd3](https://github.com/MauricioART/quetzia/commit/edbabd3cc1bfec18c5850cdcbfe20171c77c4a3b) · [Especificación](spec.md) · [Issue #5](https://github.com/MauricioART/quetzia/issues/5)
 
-**Estado** Propuesta para revisión. Spec Kit asignó el directorio 008 a la tarjeta 005-A, estimada en 12–16 horas.
+**Estado** Aprobado para implementación en la revisión b697a0d. Spec Kit asignó el directorio 008 a la tarjeta 005-A, estimada en 12–16 horas.
 
 ## Resumen
 
@@ -29,7 +29,7 @@ La plataforma conservará un registro por cuenta del sistema para localizar perf
 | IV · Privacidad | La cuenta del sistema delimita la raíz. | Verificar ámbito antes de mostrar información y en cada activación. Probar rutas redirigidas, revocación y diagnósticos con centinelas sintéticos. |
 | V · Evidencia | El adaptador permite pruebas reales de disco. | Reproducir primero los fallos de creación, ejecutar regresión de #3 y #4 y distinguir escenarios de control de las pruebas del host. |
 
-La revisión del diseño no requiere excepciones constitucionales. La implementación necesita aprobación humana de la especificación y el plan, tareas con pruebas y análisis de coherencia.
+La revisión del diseño no requiere excepciones constitucionales. El solicitante aprobó la especificación y el plan antes de la implementación. Las [tareas](tasks.md) vinculan las pruebas a cada historia.
 
 ## Estructura del proyecto
 
