@@ -1,6 +1,6 @@
 # QUETZIA-005-B · Aislamiento y reapertura sin red
 
-**Propuesta para aprobación** · 2026-12-29 · `feat/quetzia-005-b-aislamiento`
+**Aprobada para implementación en 3dcb7da** · 2026-12-29 · `feat/quetzia-005-b-aislamiento`
 
 [Paquete #5](https://github.com/MauricioART/quetzia/issues/5) · [Coordinación](https://github.com/MauricioART/quetzia/issues/5#issuecomment-8191588367) · [Entrega de A](https://github.com/MauricioART/quetzia/pull/68)
 

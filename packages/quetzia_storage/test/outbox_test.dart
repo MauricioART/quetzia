@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:quetzia_contracts/quetzia_contracts.dart';
 import 'package:quetzia_storage/src/command_writer.dart';
 import 'package:quetzia_storage/src/outbox.dart';
+import 'package:quetzia_storage/src/schema_v5.dart' show currentSchemaVersion;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
 
@@ -16,7 +17,7 @@ import 'migration_test.dart' as m;
 
 class _Reader implements QueryExecutorUser {
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => currentSchemaVersion;
   @override
   Future<void> beforeOpen(
     QueryExecutor executor,

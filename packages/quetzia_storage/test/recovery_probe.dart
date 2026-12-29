@@ -8,13 +8,14 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'migration_test.dart' as m;
 
-// Shared with the parent. Exit 71–76 identifies the exact cut reached.
+// Shared with the parent. Exit 71–77 identifies the exact cut reached.
 const cuts = [
   OpeningPoint.reserved,
   OpeningPoint.verified,
   OpeningPoint.schemaApplied,
   OpeningPoint.commandsApplied,
   OpeningPoint.deliveriesApplied,
+  OpeningPoint.navigationApplied,
   OpeningPoint.committed,
 ];
 
@@ -30,7 +31,7 @@ void main(List<String> args) async {
     db.execute('PRAGMA wal_autocheckpoint=0');
     db.execute('BEGIN');
     db.execute("UPDATE act_attempt_draft SET payload_ref='wal-sentinel'");
-    if (mode == 'future') db.userVersion = 5;
+    if (mode == 'future') db.userVersion = 6;
     db.execute('COMMIT');
     // Leave committed changes in the WAL without closing the last connection.
     exit(70);

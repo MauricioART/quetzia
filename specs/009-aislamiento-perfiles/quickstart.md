@@ -12,7 +12,7 @@ python .specify/scripts/python/check_prerequisites.py --json --require-spec
 git diff --check
 ```
 
-## Ensayos previstos tras la implementación
+## Ensayos de aceptación
 
 Usar una raíz temporal privada, reloj fijo y dos perfiles homónimos A y B. Preparar bloques con el mismo identificador en ambas bibliotecas y centinelas distintos para vistas, borradores y eventos. Usar un propietario local de prueba con revisión y autorización modificables. Controlar las esperas con señales explícitas. Contar accesos a contenido, red, IA, credenciales y publicaciones por identidad de apertura.
 
@@ -26,14 +26,14 @@ Usar una raíz temporal privada, reloj fijo y dos perfiles homónimos A y B. Pre
 | SC-005 · US2 · FR-003/004/006 | Terminar un proceso antes y después de confirmar la posición. Reabrir dos veces y repetir la misma petición. Probar conflicto de carga y revisión antigua. Inyectar disco lleno. Preservar la última posición confirmada, los borradores y los recibos. |
 | SC-005 · Migración | Probar creación y orígenes v1–v4. Interrumpir al aplicar v5 y tras confirmar antes de abrir el lector. Comparar filas e historial previos, copia verificada y ausencia inicial de posición. Abrir v5 dos veces. Rechazar v6 antes del escritor. |
 
-En `packages/quetzia_storage` con Dart 3.14.4, una vez creadas las pruebas de navegación.
+En `packages/quetzia_storage` con Dart 3.14.4, dependencias fijadas y SQLite disponible. La ejecución de cortes requiere procesos hijos.
 
 ```powershell
 dart pub get --offline --enforce-lockfile
 dart format --output=none --set-exit-if-changed lib test
 dart analyze --fatal-infos
 dart test test/profile_lifecycle_test.dart test/profile_navigation_test.dart test/dispatch_test.dart -j 1 -r expanded
-dart test -r expanded --chain-stack-traces
+dart test -j 2 -r expanded --chain-stack-traces
 ```
 
 Recoger revisión, sistema, SDK, versión inicial y final, conteos y tiempos por fase. En Windows, Ubuntu y macOS comprobar también con la aplicación integrada, cuenta estándar y contenido distribuido. Observar el cambio sin restos de la vista anterior, navegación por teclado, foco y anuncios del lector de pantalla. Medir solicitudes externas con conectividad bloqueada, incluidas las fallidas. Mantener trazables T013 y T014 de [A](../008-perfil-local/tasks.md).

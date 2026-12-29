@@ -149,7 +149,11 @@ void main() {
       db.select(
         "select name from sqlite_schema where type='table' and name not like 'sqlite_%'",
       ),
-      hasLength(13),
+      hasLength(14),
+    );
+    expect(
+      db.select('pragma foreign_key_list(navigation_state)').single['table'],
+      'library_scope',
     );
     expect(
       db.select('pragma foreign_key_list(consumer_delivery)').single['table'],
@@ -194,7 +198,7 @@ void main() {
       db
           .select('select version from schema_migration ORDER BY version')
           .map((r) => r['version']),
-      [1, 2, 3, 4],
+      [1, 2, 3, 4, 5],
     );
   });
   test('US1 separate libraries and missing file', () async {

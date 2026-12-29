@@ -1,6 +1,6 @@
 # Plan técnico · QUETZIA-005-B · Aislamiento y reapertura sin red
 
-**Estado** Propuesta para aprobación · 2026-12-29 · `feat/quetzia-005-b-aislamiento` · [Base 61174db](https://github.com/MauricioART/quetzia/commit/61174dbd6b57ff2ef34401e13f33399ee4451413) · [Issue #5](https://github.com/MauricioART/quetzia/issues/5)
+**Estado** Aprobado para implementación en 3dcb7da · 2026-12-29 · `feat/quetzia-005-b-aislamiento` · [Base 61174db](https://github.com/MauricioART/quetzia/commit/61174dbd6b57ff2ef34401e13f33399ee4451413) · [Issue #5](https://github.com/MauricioART/quetzia/issues/5)
 
 ## Resumen
 
@@ -23,7 +23,7 @@ Una transición retira la sesión saliente, drena operaciones locales autorizada
 
 | Principio | Aplicación al plan y resultado de la revisión |
 | --- | --- |
-| I · Trazabilidad | #3 completado, A integrada por #68. FR-001 a FR-007 cubiertos en la matriz SC-001 a SC-005. Aprobación de especificación y plan pendiente. |
+| I · Trazabilidad | #3 completado, A integrada por #68. FR-001 a FR-007 cubiertos en la matriz SC-001 a SC-005. Especificación y plan aprobados antes de la implementación. |
 | II · Modularidad | El adaptador aplica el ciclo de vida con tipos existentes. El dominio permanece independiente de IO y Flutter. El contrato añade capacidad opcional a las aperturas actuales. |
 | III · Integridad | La posición tiene propietario, revisión y recibo. Se preservan hechos, entregas e historial. Los ensayos usan tiempo fijo y fallos reproducibles. |
 | IV · Privacidad | Comprobación antes de acceder, confirmar y publicar. La revocación retira vistas y la falta de autorización impide divulgar contenido. |

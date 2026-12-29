@@ -72,13 +72,16 @@ final class PolicyPorts
     QueryContext<EntityId<Profile>> context,
   ) async {
     final store = _store;
+    final denied = store._guard<ReadSnapshot<PolicyResolution>>();
+    if (denied != null) return denied;
     if (store._closing != null) return _failure('closed');
     if (!store._validContext(context))
       return Err(ErrorCode.incompatibleContext, 'Invalid policy context');
     final pending = _read(revision);
     store._reads.add(pending);
     try {
-      return await pending;
+      final result = await pending;
+      return store._guard<ReadSnapshot<PolicyResolution>>() ?? result;
     } finally {
       store._reads.remove(pending);
     }

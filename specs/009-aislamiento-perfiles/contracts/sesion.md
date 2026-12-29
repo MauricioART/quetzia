@@ -1,10 +1,10 @@
-# Contrato propuesto · Sesión y continuación local
+# Contrato · Sesión y continuación local
 
 [Especificación](../spec.md) · [Modelo](../data-model.md) · [Apertura existente](../../008-perfil-local/contracts/perfiles.md)
 
 ## Operaciones
 
-Las firmas son propuestas para el adaptador de escritorio. Usar los identificadores y `Result<T>` de [contracts](../../../packages/quetzia_contracts/lib/quetzia_contracts.dart). Mantener `selectLibrary` para selección en frío, `reopenLast` para el arranque y `closeSession` para el cierre.
+El adaptador de escritorio ofrece estas operaciones. Usar los identificadores y `Result<T>` de [contracts](../../../packages/quetzia_contracts/lib/quetzia_contracts.dart). Mantener `selectLibrary` para selección en frío, `reopenLast` para el arranque y `closeSession` para el cierre.
 
 | Operación | Entrada | Resultado |
 | --- | --- | --- |
@@ -41,3 +41,11 @@ Las firmas son propuestas para el adaptador de escritorio. Usar los identificado
 | Error de disco o confirmación incierta | Conservar el trabajo, ofrecer reintento o reapertura según #3 y #4. |
 
 Los diagnósticos usan códigos y acciones acotados. En pruebas se buscan centinelas privados en errores, notificaciones y registros.
+
+## Uso desde el host
+
+El coordinador recibe `blockAccess`, una comprobación síncrona y local con el ámbito, el bloque y su revisión. El propietario aporta `resolveEntry` para determinar si corresponde estudiar. Una sesión con entrada `home` puede ofrecer continuación. Invocar `refreshAccess()` al cambiar los permisos locales, aunque la vista esté inactiva. Al conectar consumidores con estado, usar `dispatchFor` para capturar el par original de cada apertura y conservar la identidad de operación al reintentar.
+
+El host observa `session.invalidated` para retirar vistas, rutas y diálogos. Tras cada espera comprueba `session.isCurrent` antes de publicar. Resuelve ediciones pendientes y llama a `coordinator.switchProfile(session, destino)`. Una respuesta de la sesión anterior debe descartarse aunque se vuelva al mismo par.
+
+Las operaciones de navegación están en la extensión `SessionNavigation`. Consultar `session.resumeCandidate()` al preparar Inicio y `session.openCandidate(offer)` al aceptar. La ausencia de candidato permite seguir con la entrada local. El propietario revalida la referencia antes de cargar contenido. Para guardar, consultar `session.positionRevision()` antes de la visita y enviar `session.rememberBlock(block, operation, expected: revision)` tras abrir el bloque. Si se pierde la confirmación, conservar la operación y la revisión esperada originales para reintentar tras reabrir.
