@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart'
     show QueryExecutorUser, QueryExecutor, OpeningDetails;
 import 'package:drift/native.dart';
@@ -21,6 +22,9 @@ import 'src/policy_writer.dart';
 export 'src/policy_metadata.dart'
     show Policy, PolicyMetadata, PolicyResolution, PolicyStatus;
 part 'src/policy_repository.dart';
+part 'src/library_paths.dart';
+part 'src/profile_registry.dart';
+part 'src/profile_coordinator.dart';
 
 abstract final class Profile {}
 
@@ -75,14 +79,21 @@ Err<T> _failure<T>(String reason, {bool retryable = false}) => Err(
   details: {'reason': reason, 'retryable': retryable},
 );
 
-T _transaction<T>(Database db, T Function() work) {
+T _transaction<T>(
+  Database db,
+  T Function() work, {
+  void Function()? rolledBack,
+}) {
   db.execute('BEGIN IMMEDIATE');
   try {
     final result = work();
     db.execute('COMMIT');
     return result;
   } catch (_) {
-    if (!db.autocommit) db.execute('ROLLBACK');
+    if (!db.autocommit) {
+      db.execute('ROLLBACK');
+      rolledBack?.call();
+    }
     rethrow;
   }
 }
@@ -162,6 +173,29 @@ final class LibraryStore
     bool create = false,
     int busyTimeoutMs = 1000,
     DispatchConfig? dispatch,
+  }) => _open(
+    directory: directory,
+    profile: profile,
+    library: library,
+    learner: learner,
+    actor: actor,
+    clock: clock,
+    create: create,
+    busyTimeoutMs: busyTimeoutMs,
+    dispatch: dispatch,
+  );
+
+  static Future<Result<LibraryStore>> _open({
+    required Directory directory,
+    required EntityId<Profile> profile,
+    required LibraryId library,
+    required LearnerId learner,
+    required ActorId actor,
+    required Clock clock,
+    bool create = false,
+    int busyTimeoutMs = 1000,
+    DispatchConfig? dispatch,
+    bool provisional = false,
   }) async {
     if (busyTimeoutMs < 0 || busyTimeoutMs > 60000)
       return Err(ErrorCode.invalidInput, 'Invalid busy timeout');
@@ -226,20 +260,29 @@ final class LibraryStore
           writer.select('PRAGMA synchronous').single.values.single != 2)
         return OpeningIssue.configuration.error();
       if (create) {
-        _transaction(writer, () {
-          writer.execute(schema);
-          writer.execute('INSERT INTO library_scope VALUES(1,?,?)', [
-            profile.value,
-            library.value,
-          ]);
-          writer.execute('INSERT INTO schema_migration VALUES(1,?,?,?)', [
-            _checksum,
-            utcStamp(clock.nowUtc()),
-            storageAppVersion,
-          ]);
-          writer.userVersion = 1;
-          applyPendingSchemas(writer, clock.nowUtc());
-        });
+        // Only a verified rollback makes this file safe to remove. A lost
+        // acknowledgement or a reader failure may follow a durable commit.
+        unfinished = null;
+        _transaction(
+          writer,
+          () {
+            writer.execute(schema);
+            writer.execute('INSERT INTO library_scope VALUES(1,?,?)', [
+              profile.value,
+              library.value,
+            ]);
+            writer.execute('INSERT INTO schema_migration VALUES(1,?,?,?)', [
+              _checksum,
+              utcStamp(clock.nowUtc()),
+              storageAppVersion,
+            ]);
+            writer.userVersion = 1;
+            applyPendingSchemas(writer, clock.nowUtc());
+          },
+          rolledBack: () {
+            unfinished = file;
+          },
+        );
       }
       if (checkedVersion != null && checkedVersion < currentSchemaVersion) {
         await _upgrade(writer, path, clock, backup);
@@ -280,7 +323,7 @@ final class LibraryStore
         changed: store.discard,
       );
       opened = true;
-      store._dispatch.notify();
+      if (!provisional) store._dispatch.notify();
       return Ok(store);
     } on ScopeMismatch {
       return Err(ErrorCode.incompatibleContext, 'Library scope mismatch');
