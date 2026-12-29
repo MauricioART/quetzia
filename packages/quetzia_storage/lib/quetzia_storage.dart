@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -11,7 +12,7 @@ import 'package:quetzia_core/quetzia_core.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'src/schema_v1.dart';
-import 'src/schema_v4.dart';
+import 'src/schema_v5.dart';
 import 'src/migrations.dart';
 import 'src/command_writer.dart';
 import 'src/dispatch.dart';
@@ -25,6 +26,7 @@ part 'src/policy_repository.dart';
 part 'src/library_paths.dart';
 part 'src/profile_registry.dart';
 part 'src/profile_coordinator.dart';
+part 'src/navigation_repository.dart';
 
 abstract final class Profile {}
 
@@ -153,6 +155,34 @@ final class LibraryStore
   final String? migrationBackup;
   Future<void> _writes = Future.value();
   Future<void>? _closing;
+  bool _provisional = false;
+  bool Function()? _permit;
+  void Function(Future<void>)? _onClosing;
+
+  // The grant belongs to this opening only. Revocation retires even a
+  // retained handle. Accepted writes check the grant again in their turn.
+  bool _authorized() {
+    final permit = _permit;
+    if (permit == null || permit()) return true;
+    if (_closing == null) unawaited(close());
+    return false;
+  }
+
+  Err<T>? _guard<T>() {
+    if (_permit == null) return null;
+    if (!_authorized())
+      return Err(ErrorCode.permissionDenied, 'Profile unavailable');
+    if (_uncertain) return _failure('reopen_required', retryable: true);
+    if (_closing != null) return Err(ErrorCode.invalidState, 'Expired session');
+    return null;
+  }
+
+  bool get _stopped => _provisional || _closing != null || !_authorized();
+
+  Future<Result<T>> _delivery<T>(Result<T> Function() work) => _serialize(() {
+    if (_stopped) return Err<T>(ErrorCode.invalidState, 'Delivery unavailable');
+    return work();
+  });
   final _reads = <Future<Object?>>{};
   late final PolicyPorts policies = PolicyPorts._(this);
   int _generation = 0;
@@ -307,6 +337,7 @@ final class LibraryStore
         clock,
         backup.reference,
       );
+      store._provisional = provisional;
       store._dispatch = Dispatcher(
         config: dispatch ?? DispatchConfig([]),
         scope: (
@@ -317,9 +348,9 @@ final class LibraryStore
         ),
         writer: writer,
         clock: clock,
-        serialize: store._serialize,
+        serialize: store._delivery,
         select: store._dispatchSelect,
-        stopped: () => store._closing != null,
+        stopped: () => store._stopped,
         changed: store.discard,
       );
       opened = true;
@@ -429,7 +460,7 @@ final class LibraryStore
     String sql,
     List<Object?> args,
   ) async {
-    if (_closing != null) throw StateError('Closed reader');
+    if (_stopped) throw StateError('Closed reader');
     final read = _reader.runSelect(sql, args);
     _reads.add(read);
     try {
@@ -440,16 +471,33 @@ final class LibraryStore
   }
 
   /// Join an active pass or recheck pending work after support or access changes.
-  Future<Result<DispatchReport>> resumeDeliveries() => _dispatch.resume();
+  Future<Result<DispatchReport>> resumeDeliveries() async {
+    final denied = _guard<DispatchReport>();
+    if (denied != null) return denied;
+    final result = await _dispatch.resume();
+    return _guard<DispatchReport>() ?? result;
+  }
+
   Future<Result<DeliveryStatus>> deliveryStatus(
     String consumer,
     EntityId<LocalEvent> id,
-  ) => _dispatch.status(consumer, id);
+  ) async {
+    final denied = _guard<DeliveryStatus>();
+    if (denied != null) return denied;
+    final result = await _dispatch.status(consumer, id);
+    return _guard<DeliveryStatus>() ?? result;
+  }
 
   /// Wait for the current dispatch without requesting a retry.
   Future<void> get deliveriesIdle => _dispatch.idle;
 
-  Future<void> close() => _closing ??= _finish();
+  Future<void> close() {
+    if (_closing != null) return _closing!;
+    final closing = _closing = _finish();
+    _onClosing?.call(closing);
+    return closing;
+  }
+
   Future<void> _finish() async {
     discard();
     try {
@@ -471,6 +519,9 @@ final class LibraryStore
   }
 
   Err<T>? _checkCommand<T>(CommandMeta meta) {
+    final denied = _guard<T>();
+    if (denied != null) return denied;
+    if (_provisional) return Err(ErrorCode.invalidState, 'Provisional library');
     if (_closing != null) return _failure('closed');
     if (meta.libraryId != _library) {
       return Err(ErrorCode.incompatibleContext, 'Library mismatch');
@@ -546,13 +597,15 @@ final class LibraryStore
     required JsonObject Function(T) encode,
     required T Function(JsonObject) decode,
   }) {
-    return _serialize(
+    final result = _serialize(
       () => runCommand<T>(
         db: _writer,
         meta: meta,
         type: type,
         hash: commandHash(type, target, meta, body),
         authorize: () {
+          if (!_authorized())
+            return Err<T>(ErrorCode.permissionDenied, 'Profile unavailable');
           if (_writer.select(
             'SELECT 1 FROM library_scope WHERE slot=1 AND library_id=? AND profile_id=?',
             [_library.value, _profile.value],
@@ -569,6 +622,8 @@ final class LibraryStore
         eventsCommitted: _dispatch.notify,
       ),
     );
+    if (_permit == null) return result;
+    return result.then<Result<T>>((reply) => _guard<T>() ?? reply);
   }
 
   // Accepted commands and deliveries share a writer and drain on close.
@@ -642,15 +697,20 @@ final class LibraryStore
     StudyQuery request,
     QueryContext<EntityId<Profile>> context,
   ) async {
+    final denied = _guard<ReadSnapshot<StudyState>>();
+    if (denied != null) return denied;
     if (_closing != null) return _failure('closed');
     if (!_validContext(context))
       return Err(ErrorCode.incompatibleContext, 'Invalid study context');
     final snapshot = _cached;
-    if (_cachedQuery == request && snapshot != null) return Ok(snapshot);
-    final pending = _load(request, _generation);
+    // A cached reply can cross a switch in the same event-loop turn.
+    final pending = _cachedQuery == request && snapshot != null
+        ? Future<Result<ReadSnapshot<StudyState>>>.value(Ok(snapshot))
+        : _load(request, _generation);
     _reads.add(pending);
     try {
-      return await pending;
+      final result = await pending;
+      return _guard<ReadSnapshot<StudyState>>() ?? result;
     } finally {
       _reads.remove(pending);
     }

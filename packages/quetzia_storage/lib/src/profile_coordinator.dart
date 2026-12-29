@@ -17,10 +17,16 @@ typedef ProfileCatalog = ({
 enum ProfileEntry { addContent, chooseGoal, home }
 
 final class ProfileSession {
-  ProfileSession._(this.pair, this.store, this.entry);
+  ProfileSession._(this.pair, this.store, this.entry, this._blockAccess);
+  final BlockAccess? _blockAccess;
   final ProfilePair pair;
   final LibraryStore store;
   final ProfileEntry entry;
+  final _retired = Completer<void>();
+
+  /// Drop UI state when this completes, even on a return to the same pair.
+  Future<void> get invalidated => _retired.future;
+  bool get isCurrent => !_retired.isCompleted && store._guard<void>() == null;
   QueryContext<EntityId<Profile>> get context => QueryContext(
     libraryId: pair.library,
     context: pair.profile,
@@ -45,6 +51,8 @@ final class ProfileCoordinator {
     this.loadSource,
     this.resolveEntry,
     this.dispatch,
+    this.dispatchFor,
+    this.blockAccess,
     bool Function(ProfilePair)? authorize,
     bool Function()? accountAllowed,
     RevisionId Function()? generateId,
@@ -63,6 +71,10 @@ final class ProfileCoordinator {
   final Future<ProfileEntry> Function(LibraryStore, InstalledSource?)?
   resolveEntry;
   final DispatchConfig? dispatch;
+  final BlockAccess? blockAccess;
+
+  /// Bind effects to the original pair rather than looking up a later session.
+  final DispatchConfig Function(ProfilePair)? dispatchFor;
   final bool Function(ProfilePair) _authorize;
   final bool Function() _accountAllowed;
   final RevisionId Function() _generateId;
@@ -71,7 +83,26 @@ final class ProfileCoordinator {
   static final _roots = <String>{};
   Future<void> _tail = Future.value();
   ProfileSession? _session;
-  ProfileSession? get session => _session;
+  Future<void>? _retiring;
+  LibraryStore? _draining;
+  ProfilePair? _opening;
+  bool _switching = false;
+  // Changing the epoch cancels queued activations, including a resolver
+  // that completes after a close or a transient loss of access.
+  int _epoch = 0;
+  int _turn = 0;
+  ProfileSession? get session {
+    final current = _session;
+    return current != null && current.isCurrent ? current : null;
+  }
+
+  /// The host calls this immediately when its account permissions change.
+  void refreshAccess() {
+    final opening = _opening;
+    if (opening != null && !_allowed(opening)) _epoch++;
+    _draining?._authorized();
+    _session?.store._authorized();
+  }
 
   Future<T> _queue<T>(Future<T> Function() work) {
     final next = _tail.then((_) => work());
@@ -79,13 +110,45 @@ final class ProfileCoordinator {
     return next;
   }
 
-  Future<void> closeSession() => _queue(() async {
-    final old = _session;
-    _session = null;
-    await old?.store.close();
-  });
+  Future<void> closeSession() {
+    _epoch++;
+    final closing = _session?.store.close() ?? _retiring;
+    return _queue(() async {
+      await closing;
+    });
+  }
 
-  bool _allowed(ProfilePair pair) => _accountAllowed() && _authorize(pair);
+  /// Reserve synchronously so a second request cannot select a different
+  /// destination between the close and the new activation.
+  Future<Result<ProfileSession>> switchProfile(
+    ProfileSession origin,
+    ProfilePair target,
+  ) {
+    if (_switching || !identical(_session, origin))
+      return Future.value(_expired());
+    if (!origin.isCurrent) return Future.value(_denied());
+    if (target == origin.pair) return Future.value(Ok(origin));
+    _switching = true;
+    _epoch++;
+    final closing = origin.store.close();
+    return _withRegistry<ProfileSession>((registry, paths) async {
+      if (registry == null) return _denied();
+      return _select(registry, paths, target);
+    }, drain: closing).whenComplete(() {
+      _switching = false;
+    });
+  }
+
+  Err<T> _expired<T>() => Err(ErrorCode.invalidState, 'Session changed');
+
+  bool _allowed(ProfilePair pair) {
+    try {
+      return _accountAllowed() && _authorize(pair);
+    } catch (_) {
+      return false;
+    }
+  }
+
   Err<T> _denied<T>() => Err(ErrorCode.permissionDenied, 'Profile unavailable');
   Err<T> _active<T>() =>
       Err(ErrorCode.invalidState, 'Close the current session first');
@@ -94,9 +157,16 @@ final class ProfileCoordinator {
     Future<Result<T>> Function(_ProfileRegistry?, _LibraryPaths) work, {
     bool create = false,
     bool readOnly = false,
+    Future<void>? drain,
   }) {
+    if (_switching && drain == null) return Future.value(_expired<T>());
+    final requested = _epoch;
     return _queue(() async {
       try {
+        final closing = drain ?? _retiring;
+        if (closing != null) await closing;
+        if (requested != _epoch) return _expired<T>();
+        _turn = requested;
         if (!_accountAllowed()) return _denied<T>();
         if (!p.isAbsolute(root.path)) throw OpeningIssue.directory;
         _checkType(root.path, FileSystemEntityType.directory);
@@ -258,7 +328,7 @@ final class ProfileCoordinator {
     clock: clock,
     create: create,
     provisional: true,
-    dispatch: activate ? dispatch : null,
+    dispatch: activate ? (dispatchFor?.call(e.pair) ?? dispatch) : null,
   );
 
   // Only an uninitialized database in our reserved staging area can be
@@ -406,14 +476,33 @@ final class ProfileCoordinator {
     _Enrollment e,
   ) async {
     if (!_allowed(e.pair)) return _denied();
+    _opening = e.pair;
+    try {
+      return await _openDestination(registry, paths, e);
+    } finally {
+      _opening = null;
+    }
+  }
+
+  Future<Result<ProfileSession>> _openDestination(
+    _ProfileRegistry registry,
+    _LibraryPaths paths,
+    _Enrollment e,
+  ) async {
     final dir = paths.destination(e.pair);
     paths.checkLibrary(dir);
     final result = await _open(e, dir, activate: true);
     if (result is Err<LibraryStore>) return _copyError(result);
     final store = (result as Ok<LibraryStore>).value;
     var activated = false;
+    var revoked = false;
+    store._permit = () {
+      if (!revoked && !_allowed(e.pair)) revoked = true;
+      return !revoked;
+    };
     try {
       if (!_allowed(e.pair)) return _denied();
+      if (_turn != _epoch) return _expired();
       final installed = _verifyContent(dir, e);
       final resolve = resolveEntry;
       // Until the host supplies the query for goals and imported material, the
@@ -421,10 +510,29 @@ final class ProfileCoordinator {
       final entry = resolve == null
           ? (installed ? ProfileEntry.chooseGoal : ProfileEntry.addContent)
           : await resolve(store, e.source);
-      if (!_allowed(e.pair)) return _denied();
+      if (!store._authorized()) return _denied();
+      if (_turn != _epoch || store._closing != null) return _expired();
       registry.activate(e);
       checkpoint(OpeningPoint.profileActivated);
-      final session = ProfileSession._(e.pair, store, entry);
+      final session = ProfileSession._(e.pair, store, entry, blockAccess);
+      store._onClosing = (closing) {
+        _draining = store;
+        _retiring = closing;
+        void released() {
+          _draining = null;
+          _retiring = null;
+        }
+
+        unawaited(
+          closing.then<void>(
+            (_) => released(),
+            onError: (Object _) => released(),
+          ),
+        );
+        if (identical(_session, session)) _session = null;
+        session._retired.complete();
+      };
+      store._provisional = false;
       _session = session;
       activated = true;
       store._dispatch.notify();

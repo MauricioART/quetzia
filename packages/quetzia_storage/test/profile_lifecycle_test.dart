@@ -65,6 +65,51 @@ void main() {
     expect(result.exitCode, code, reason: result.stderr.toString());
   }
 
+  for (final mode in ['visitBefore', 'visitAfter']) {
+    test('navigation survives process exit at $mode', () async {
+      final owner = ProfileCoordinator(
+        root: root,
+        clock: f.FixedClock(),
+        blockAccess: (_, _) => true,
+        resolveEntry: (_, _) async => ProfileEntry.home,
+      );
+      addTearDown(owner.closeSession);
+      final pair = f.value(await owner.createProfile(op, 'A')).pair;
+      NavigationBlock block(int n) => (
+        pair: pair,
+        id: EntityId<StudyBlock>(f.id(n)),
+        sourceRevision: RevisionId(f.id(8)),
+      );
+      final previous = f.value(
+        await owner.session!.rememberBlock(block(1), OperationId('visit1')),
+      );
+      await owner.closeSession();
+      await child(mode, 83);
+      for (var i = 0; i < 2; i++) {
+        final session = f.value(await owner.reopenLast())!;
+        final candidate = f.value(await session.resumeCandidate())!;
+        expect(
+          f.value(await session.openCandidate(candidate)),
+          block(mode == 'visitAfter' ? 2 : 1),
+        );
+        await owner.closeSession();
+      }
+      final session = f.value(await owner.reopenLast())!;
+      final revision = f.value(
+        await session.rememberBlock(
+          block(2),
+          OperationId('visit2'),
+          expected: previous,
+        ),
+      );
+      expect(f.value(await session.positionRevision()), revision);
+      await owner.closeSession();
+      final db = sqlite3.open(p.join(location(pair).path, 'library.db'));
+      addTearDown(db.close);
+      expect(db.select('SELECT * FROM command_result'), hasLength(2));
+      expect(db.select('SELECT * FROM navigation_state'), hasLength(1));
+    });
+  }
   for (final cut in [
     'catalogPrepared',
     'catalogPublished',
