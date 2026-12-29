@@ -25,8 +25,8 @@
 - [X] T012 [US3] Aplicar la variante 04 y estados accesibles en lib/presentation/theme.dart y lib/presentation/window.dart.
 
 ## 6. Verificación
-- [ ] T013 Ejecutar análisis, formato, cobertura, validación de Spec Kit y pruebas. Registrar evidencia en specs/010-navegacion-temas/evidence.md.
-- [ ] T014 Verificar el recorrido de integration_test/qz10_test.dart en el host de desarrollo y documentar el resultado en specs/010-navegacion-temas/evidence.md.
+- [X] T013 Ejecutar análisis, formato, cobertura, validación de Spec Kit y pruebas. Registrar evidencia en specs/010-navegacion-temas/evidence.md.
+- [X] T014 Verificar el recorrido de integration_test/qz10_test.dart en el host de desarrollo y documentar el resultado en specs/010-navegacion-temas/evidence.md.
 - [ ] T015 Registrar revisión humana de QZ-10 con lector real en specs/010-navegacion-temas/evidence.md.
 
 ## Orden y entrega
