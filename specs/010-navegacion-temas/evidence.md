@@ -42,3 +42,11 @@ Ejecutados desde [la aplicación](../../apps/quetzia_desktop/README.md) con cach
 T015 requiere revisión humana del prototipo con lector de pantalla real, recorrido completo solo con teclado y contraste renderizado. Se usó una marca provisional de texto e icono de Material para evitar incorporar recursos gráficos privados. Queda validar la identidad final. No se ensayó disco lleno desde la ventana ni se midieron peticiones a nivel del sistema. El prototipo se compone sin proveedor de IA ni almacén de credenciales.
 
 Las pruebas con el curso de ejemplo no acreditan la distribución de contenido ni la aceptación de #5. Archivos, aislamiento de credenciales y modo en memoria siguen en B. La matriz de tres escritorios sigue en C. No se ejecutaron macOS ni Ubuntu.
+
+## Revisión de accesibilidad del PR #70
+
+En Windows Debug con perfil temporal, Narrador anunció «Título de página, Hoy» y «Título de página, Lectura». Flutter exponía los encabezados como grupos en Windows. La nueva etiqueta identifica el título como texto y no garantiza navegación por encabezados nativos.
+
+Ordenar los nodos por sí solo dejó un salto en lectura continua. En Lectura, Tab ahora enfoca el párrafo en Windows. Desde Continuar, Intro y dos Tab permitieron escuchar el título, el párrafo completo de «Nacen las nubes» y «Ver por qué», en ese orden. Intro, Tab e Intro abrieron Explicación y En detalle. Dos Escape devolvieron el foco a Detalle y Ver por qué. La validación de voz cubre el recorrido por foco. La lectura continua con Insert+R queda pendiente.
+
+Pasaron las 14 pruebas locales, el análisis estático y `flutter test -d windows integration_test/keyboard_review_test.dart` con escala de texto al 200 % en el segundo bloque. Se mantiene T015 para revisión humana.

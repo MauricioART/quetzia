@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -213,6 +214,7 @@ class _StudyWindowState extends State<StudyWindow> {
   Widget build(BuildContext context) {
     if (model.active == null) return Welcome(session: model);
     final theme = Theme.of(context);
+    final windows = theme.platform == TargetPlatform.windows;
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= 900;
     if (_wide != wide && _menu) {
@@ -306,7 +308,13 @@ class _StudyWindowState extends State<StudyWindow> {
                                         ),
                                       ),
                                       child: Semantics(
-                                        header: true,
+                                        // The Windows bridge maps isHeader to a UIA group.
+                                        // Keep the focusable leaf and announce its purpose once.
+                                        header: !windows,
+                                        excludeSemantics: windows,
+                                        label: windows
+                                            ? 'Título de página, ${_page.label}'
+                                            : null,
                                         child: Text(
                                           _page.label,
                                           style: theme.textTheme.headlineLarge,
@@ -359,16 +367,45 @@ class _StudyWindowState extends State<StudyWindow> {
     );
   }
 
-  Widget _lessonText(Lesson l) => Sheet(
-    children: [
-      Text(
-        'BLOQUE ${l.index + 1} DE 2',
-        style: Theme.of(context).textTheme.bodySmall,
+  Widget _lessonText(Lesson l) {
+    final theme = Theme.of(context);
+    final body = Text(l.body, style: theme.textTheme.bodyLarge);
+    return Semantics(
+      container: true,
+      sortKey: const OrdinalSortKey(0),
+      explicitChildNodes: true,
+      child: Sheet(
+        children: [
+          Text(
+            'BLOQUE ${l.index + 1} DE 2',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          Text(l.title, style: Theme.of(context).textTheme.titleLarge),
+          if (_page == Destination.reading &&
+              theme.platform == TargetPlatform.windows)
+            Focus(
+              focusNode: _node('paragraph'),
+              child: Builder(
+                builder: (context) => Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      width: 3,
+                      color: Focus.of(context).hasFocus
+                          ? theme.colorScheme.primary
+                          : Colors.transparent,
+                    ),
+                  ),
+                  child: body,
+                ),
+              ),
+            )
+          else
+            body,
+        ],
       ),
-      Text(l.title, style: Theme.of(context).textTheme.titleLarge),
-      Text(l.body, style: Theme.of(context).textTheme.bodyLarge),
-    ],
-  );
+    );
+  }
 
   Widget _content() {
     final t = Theme.of(context).textTheme;
@@ -492,35 +529,46 @@ class _StudyWindowState extends State<StudyWindow> {
         );
       case Destination.reading:
         if (l == null) return _empty();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _lessonText(l),
-            Wrap(
-              children: [
-                _button(
-                  'whyLink',
-                  'Ver por qué',
-                  () => _go(Destination.why, 'whyLink'),
-                  icon: Icons.lightbulb_outline,
+        return Semantics(
+          container: true,
+          explicitChildNodes: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _lessonText(l),
+              Semantics(
+                container: true,
+                explicitChildNodes: true,
+                sortKey: const OrdinalSortKey(1),
+                child: Wrap(
+                  children: [
+                    _button(
+                      'whyLink',
+                      'Ver por qué',
+                      () => _go(Destination.why, 'whyLink'),
+                      icon: Icons.lightbulb_outline,
+                    ),
+                    if (l == Lesson.vapor)
+                      _button(
+                        'next',
+                        'Siguiente bloque',
+                        model.saving
+                            ? null
+                            : () => _open('next', Lesson.clouds),
+                        primary: true,
+                      )
+                    else
+                      _button(
+                        'finish',
+                        'Volver a Biblioteca',
+                        () => _go(Destination.library, 'finish'),
+                        primary: true,
+                      ),
+                  ],
                 ),
-                if (l == Lesson.vapor)
-                  _button(
-                    'next',
-                    'Siguiente bloque',
-                    model.saving ? null : () => _open('next', Lesson.clouds),
-                    primary: true,
-                  )
-                else
-                  _button(
-                    'finish',
-                    'Volver a Biblioteca',
-                    () => _go(Destination.library, 'finish'),
-                    primary: true,
-                  ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         );
       case Destination.why:
       case Destination.detail:
